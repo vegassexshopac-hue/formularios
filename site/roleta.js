@@ -6,66 +6,6 @@
    O sorteio e o cupom são do SERVIDOR (ponto/servidor/ROLETA_SITE.gs): cada giro cria um cupom único na Nuvemshop,
    válido por 24 h, 1 uso, que SOMA com outras promoções (decisão da Madu em 23/11). 1 giro por WhatsApp.
 */
-/* Textos do site que ainda dizem 21/11 (barra do topo, aviso do Pix na página do produto e faixa "termina sábado"): a promoção foi estendida
-   até 30/11 (pedido da Madu em 23/11/2026). Troca só o texto, na tela. O definitivo é mudar em Nuvemshop › Loja online › Layout › Editar layout atual › barra de anúncio — aí este trecho pode sair. */
-(function () {
-  function novo(t) {
-    return t.replace(/termina s[áa]bado,?\s*21\/11/gi, "termina segunda, 30/11")
-            .replace(/s[óo] at[ée] s[áa]bado,?\s*21\/11/gi, "só até 30/11")
-            .replace(/at[ée] s[áa]bado,?\s*21\/11/gi, "até 30/11")
-            .replace(/at[ée] 21\/11/gi, "até 30/11");
-  }
-  function troca() {
-    try {
-      var l = document.querySelectorAll(".js-topbar a, .section-topbar a");          // barra do topo
-      for (var i = 0; i < l.length; i++) if (/21\/11/.test(l[i].textContent)) l[i].textContent = novo(l[i].textContent);
-      var st = document.querySelectorAll("style");                                     // avisos escritos no CSS do layout (página do produto e faixa "termina sábado")
-      for (var j = 0; j < st.length; j++) if (/21\/11/.test(st[j].textContent)) st[j].textContent = novo(st[j].textContent);
-    } catch (e) {}
-  }
-  troca(); document.addEventListener("DOMContentLoaded", troca); setTimeout(troca, 1200); setTimeout(troca, 4000);
-})();
-/* Black Vegas — 24 por R$ 24 (terça 24/11/2026): a faixa com contagem regressiva fica em site/blackvegas.js e só aparece no dia. */
-(function () {
-  try {
-    if (Date.now() < Date.UTC(2026, 10, 25, 5, 0, 0)) {
-      var s = document.createElement("script");
-      s.src = "https://equipe.lasvegassexshop.com.br/site/blackvegas.js?v=" + Math.floor(Date.now() / 9e5);
-      s.async = true; document.head.appendChild(s);
-    }
-  } catch (e) {}
-})();
-/* Fim da Black Vegas (30% no Pix até 30/11/2026) — pedido da Madu em 01/12/2026: tira a promoção da vista no site.
-   Some com os links do menu e do rodapé que levam às páginas da Black Vegas e troca a mensagem dela na barra do topo
-   pela das Ofertas do Dia. É só na tela: o definitivo é tirar em Nuvemshop › Loja online › Layout (barra de anúncio,
-   banner, selos de preço) e em Menus — aí este trecho pode sair. O desconto do Pix em si fica em Meios de pagamento › Mercado Pago. */
-(function () {
-  var BV = /\/black-vegas(-4diav|-24)?(\/|$|\?)/i;
-  function tira() {
-    try {
-      var l = document.querySelectorAll('a[href*="black-vegas"]');
-      for (var i = 0; i < l.length; i++) {
-        var a = l[i];
-        if (a.getAttribute("data-lvfim") || !BV.test(a.getAttribute("href") || "")) continue;
-        var barra = a.closest(".js-topbar, .section-topbar");
-        if (barra) {                                   // barra do topo: repete uma mensagem que continua valendo (não deixa buraco no rodízio)
-          var outras = barra.querySelectorAll("a"), boa = null;
-          for (var j = 0; j < outras.length; j++) if (!/black/i.test(outras[j].textContent) && !BV.test(outras[j].getAttribute("href") || "") && outras[j].textContent.trim()) { boa = outras[j]; break; }
-          if (boa) { a.textContent = boa.textContent; a.setAttribute("href", boa.getAttribute("href") || "/"); }
-          else a.style.setProperty("display", "none", "important");
-          a.setAttribute("data-lvfim", "1");
-          continue;
-        }
-        if (a.querySelector("img, picture") || a.closest(".swiper-slide, .js-home-slider, .js-swiper-home")) continue;   // banner: não mexe (esconder um slide quebra o carrossel)
-        if (!/black\s*vegas/i.test(a.textContent)) continue;                                                          // só link de menu com o nome da promoção
-        var li = a.closest("li");
-        (li || a).style.setProperty("display", "none", "important");
-        a.setAttribute("data-lvfim", "1");
-      }
-    } catch (e) {}
-  }
-  tira(); document.addEventListener("DOMContentLoaded", tira); setTimeout(tira, 600); setTimeout(tira, 1500); setTimeout(tira, 4000);
-})();
 (function () {
   var CFG = {
     whatsapp: "5568992822275",
