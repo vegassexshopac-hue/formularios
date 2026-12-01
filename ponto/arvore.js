@@ -1,4 +1,4 @@
-/* ═══════════ Portal Equipe Las Vegas · v70 — ÁRVORE DA META (dezembro/2026) ═══════════
+/* ═══════════ Portal Equipe Las Vegas · v72 — ÁRVORE DA META (dezembro/2026) ═══════════
    Pedido da Madu (30/11): no lugar da raspadinha, uma árvore de Natal da equipe.
    • Bateu o valor do dia no PDV → a bolinha da vendedora aparece sozinha na árvore, com a cor dela.
    • A cada 4 bolinhas suas → arrasta 1 bolinha surpresa (sorteada no servidor, ARVORE.gs, da caixinha dela).
@@ -40,7 +40,7 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 
-const AV = { vistos:null };
+const AVM = { vistos:null };
 const AV_CORES = ['#E3101F','#F5B524','#FFFFFF','#C2185B','#7B3FB5','#1E88E5'];
 const avD = () => { const c = cpD(); return c && c.participa && c.arvore && !c.arvore.erro ? c.arvore : null; };
 function avCor(p, i){ return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(p.cor||'') ? p.cor : AV_CORES[i % AV_CORES.length]; }
@@ -58,7 +58,7 @@ function avArvore(a){
   const eqp = (a.equipe||[]).map((p,i)=>({...p, cor:avCor(p,i)}));
   const bolas = []; eqp.forEach(p=>(p.dias||[]).forEach(d=>bolas.push({d, p, id:p.id+'|'+d})));
   bolas.sort((x,y)=>x.d.localeCompare(y.d) || String(x.p.id).localeCompare(String(y.p.id)));
-  const primeira = AV.vistos === null; AV.vistos = AV.vistos || new Set();
+  const primeira = AVM.vistos === null; AVM.vistos = AVM.vistos || new Set();
   const camada = (t,b,w) => `<polygon points="200,${t} ${200+w},${b} ${200-w},${b}" fill="url(#av-pinho)" stroke="#1f6b47" stroke-width="2" stroke-linejoin="round"/>`;
   let s = `<defs><linearGradient id="av-pinho" x1="0" x2="1"><stop offset="0" stop-color="#0b3322"/><stop offset=".55" stop-color="#145a3a"/><stop offset="1" stop-color="#0d3d28"/></linearGradient>
     <radialGradient id="av-luz"><stop offset="0" stop-color="#F5B524" stop-opacity=".75"/><stop offset="1" stop-color="#F5B524" stop-opacity="0"/></radialGradient></defs>
@@ -67,12 +67,12 @@ function avArvore(a){
   for(let i=0;i<10;i++){ const y = 140+i*25, w = (y-44)*0.43; s += `<circle class="av-pisca" style="animation-delay:${(i%4)*.6}s" cx="${200+(i%2?w:-w)}" cy="${y}" r="2.4" fill="#F5B524"/>`; }
   s += AV_VAGAS.map(v=>`<circle cx="${v.x.toFixed(1)}" cy="${v.y}" r="3.5" fill="rgba(255,255,255,.1)"/>`).join('');
   bolas.slice(0, AV_VAGAS.length).forEach((b,i)=>{
-    const v = AV_VAGAS[i], x = v.x.toFixed(1), y = v.y, novo = !primeira && !AV.vistos.has(b.id);
+    const v = AV_VAGAS[i], x = v.x.toFixed(1), y = v.y, novo = !primeira && !AVM.vistos.has(b.id);
     s += `<g class="av-b ${novo?'novo':''}"><title>${esc(b.p.nome)} · ${cpDia(b.d)}</title><rect x="${x-3}" y="${y-14}" width="6" height="5" rx="1" fill="#C9A227"/>
       <circle cx="${x}" cy="${y}" r="10.5" fill="${b.p.cor}" stroke="rgba(0,0,0,.35)"/><circle cx="${x-3.5}" cy="${y-3.5}" r="3" fill="rgba(255,255,255,.55)"/>
       <text x="${x}" y="${y+4}" text-anchor="middle" font-size="10" font-weight="900" fill="${avTinta(b.p.cor)}">${esc(String(b.p.nome||'?').charAt(0))}</text></g>`;
   });
-  bolas.forEach(b=>AV.vistos.add(b.id));
+  bolas.forEach(b=>AVM.vistos.add(b.id));
   const estrela = [...Array(10)].map((_,i)=>{ const t = -Math.PI/2 + i*Math.PI/5, r = i%2 ? 7 : 17; return (200+r*Math.cos(t)).toFixed(1)+','+(34+r*Math.sin(t)).toFixed(1); }).join(' ');
   s += `<circle cx="200" cy="34" r="32" fill="url(#av-luz)"/><polygon points="${estrela}" fill="#F5B524" stroke="#fff" stroke-width="1.5"/>`;
   const leg = eqp.map(p=>`<span><i class="av-pt" style="background:${p.cor}"></i>${esc(p.nome)} · ${(p.dias||[]).length}</span>`).join('');
