@@ -35,3 +35,5 @@ api = async function api(a, dados={}){
 
 /* v70 (30/11/2026): Árvore da Meta de dezembro (arvore.js; servidor ARVORE.gs). Carregada aqui, depois de todos os módulos. */
 document.write('<script src="arvore.js?v=70"><\/script>');
+/* v71 (30/11/2026): Guirlanda do Pós-venda (guirlanda.js; servidor ARVORE.gs), depois da árvore. */
+document.write('<script src="guirlanda.js?v=71"><\/script>');
