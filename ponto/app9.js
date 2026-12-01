@@ -181,6 +181,8 @@ document.write('<script src="app67.js?v=67b"><\/script>');
 document.write('<script src="app68.js?v=68"><\/script>');
 /* v69: entrada nova — QR Code pausado por enquanto (a equipe bate no computador) e tela de entrada mais intuitiva: passo a passo, cartões grandes com o que cada uma vai fazer agora, lojas ao vivo ao lado (app69.js; sem servidor) */
 document.write('<script src="app69.js?v=69"><\/script>');
+/* v73: trava no "encerrar o dia" — encerrar cedo (ex.: na hora do almoço) abre uma pergunta com o botão do almoço em destaque; botão de baixo com nome que não confunde; "Encerrou sem querer?" avisa a administração (app73.js; sem servidor) */
+document.write('<script src="app73.js?v=73"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
 document.write('<script src="rapido.js?v=rap1"><\/script>');
 document.write('<script src="app12.js?v=35"><\/script>');
