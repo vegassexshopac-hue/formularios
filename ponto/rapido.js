@@ -32,3 +32,6 @@ api = async function api(a, dados={}){
   if((a==='dados' || a==='entrar') && r && r.ok!==false) RAP.completoEm = Date.now();
   return r;
 };
+
+/* v70 (30/11/2026): Árvore da Meta de dezembro (arvore.js; servidor ARVORE.gs). Carregada aqui, depois de todos os módulos. */
+document.write('<script src="arvore.js?v=70"><\/script>');
