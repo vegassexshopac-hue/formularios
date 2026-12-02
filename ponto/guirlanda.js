@@ -21,7 +21,7 @@
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 /* ───────── GUIRLANDA DO PÓS-VENDA ───────── */
-const guD = () => { const c = cpD(); return c && c.participa && c.guirlanda && !c.guirlanda.erro && c.guirlanda.atual ? c.guirlanda : null; };
+const guD = () => { const c = cpD(); return c && c.guirlanda && !c.guirlanda.erro && c.guirlanda.atual ? c.guirlanda : null; };
 const GU_DIA = ['Seg','Ter','Qua','Qui','Sex','Sáb'];
 function guCoroa(w, cor){
   const n = w.por, cx = 150, cy = 140, R = 92;
@@ -91,7 +91,7 @@ if(typeof CH_COR !== 'undefined') CH_COR.guirlanda = ['#B0124F','#FCE4EC'];
   const _msSubsGu = typeof msSubs === 'function' ? msSubs : null;
   msSubs = function msSubs(c, subs){
     if(_msSubsGu) _msSubsGu(c, subs);
-    if(c.participa && c.guirlanda && !c.guirlanda.erro && c.guirlanda.atual && !subs.some(s=>s[0]==='guirlanda')){
+    if(c.guirlanda && !c.guirlanda.erro && c.guirlanda.atual && !subs.some(s=>s[0]==='guirlanda')){
       const i = subs.findIndex(s=>s[0]==='arvore');
       subs.splice(i >= 0 ? i+1 : 0, 0, ['guirlanda','ti-gift','Pós-venda', (c.guirlanda.raspar||[]).length]);
     }
