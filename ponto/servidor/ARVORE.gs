@@ -35,7 +35,7 @@ var ARV_PADRAO = {
   caixinha: [
     { emoji: '🍫', nome: 'Chocolate', qtd: 2 },
     { emoji: '⏰', nome: 'Sair 1h mais cedo', qtd: 1 },
-    { emoji: '🍽️', nome: '2h de almoço', qtd: 1 },
+    { emoji: '🌅', nome: 'Entrar 1h mais tarde', qtd: 1 },    // 02/12: era '2h de almoço' (agora todas têm 2h)
     { emoji: '🎁', nome: 'Prêmio surpresa', qtd: 1 }
   ],
   aplicado: false
@@ -130,6 +130,9 @@ function arvAbrir_(c) {
 
 
 /* ═════════ GUIRLANDA DO PÓS-VENDA ═════════ */
+/* quem não está na campanha (fora) mas entra só na guirlanda — ex.: a gerente, que atende de vez em quando (02/12/2026) */
+var GUI_EXTRAS_PADRAO = ['sabrynna'];
+function guiExtra_(cfg, c) { var g = (cfg && cfg.guirlanda) || {}, ex = Array.isArray(g.extras) ? g.extras : GUI_EXTRAS_PADRAO; return !!c && ex.indexOf(c.id) >= 0; }
 function guiCfg_(cfg) { var g = cfg.guirlanda || {}; return { ativa: g.ativa !== false, por: Math.max(1, Number(g.por_semana) || 5), minimo: Math.max(1, Number(g.minimo_dias) || 3) }; }
 function guiDif_(a, b) { return Math.round((new Date(String(b).slice(0, 10) + 'T12:00:00Z') - new Date(String(a).slice(0, 10) + 'T12:00:00Z')) / 864e5); }
 function guiJanela_() { try { if (typeof pvCfg_ === 'function') return pvCfg_(); } catch (e) {} return { de: 2, ate: 7 }; }
@@ -189,7 +192,7 @@ function guiRaspar_(c, semana) {
   return comTrava_(function () {
     var cfg = arvCfg_();
     if (!arvLigada_(cfg) || !guiCfg_(cfg).ativa) throw new Error('A guirlanda não está ligada agora');
-    if (campCfg_().fora.indexOf(c.id) >= 0) throw new Error('Você não está participando dos jogos deste mês');
+    if (campCfg_().fora.indexOf(c.id) >= 0 && !guiExtra_(cfg, c)) throw new Error('Você não está participando dos jogos deste mês');
     var w = guiSemana_(cfg, c, campSemana_(String(semana || hoje_())), guiCtx_());
     if (w.premio) return { ok: true, repetida: true, premio: w.premio };
     if (!w.liberada) throw new Error('A raspadinha dessa semana ainda não foi liberada');
@@ -221,7 +224,7 @@ campResumo_ = function (c) {
         if (cfg.desliga.indexOf('bingo') >= 0) { delete o.bingo; o.bingo_novos = []; }
       }
       if (o.participa) o.arvore = arvResumo_(c, cfg, { vendas: ler_('Vendas'), premios: ler_('CampPremios') });
-      if (o.participa && guiCfg_(cfg).ativa) { try { o.jogos.guirlanda = true; o.guirlanda = guiResumo_(cfg, c, guiCtx_()); } catch (eg) { o.guirlanda = { erro: String(eg && eg.message || eg) }; } }
+      if ((o.participa || guiExtra_(cfg, c)) && guiCfg_(cfg).ativa) { try { o.jogos.guirlanda = true; o.guirlanda = guiResumo_(cfg, c, guiCtx_()); } catch (eg) { o.guirlanda = { erro: String(eg && eg.message || eg) }; } }
     }
   } catch (e) { o.arvore = { erro: String(e && e.message || e) }; }
   return o;
