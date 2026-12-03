@@ -116,6 +116,8 @@
   st.textContent = `.cn74-zerar{border:1.5px solid rgba(0,0,0,.1);border-radius:14px;padding:10px 12px;transition:transform .15s}
 .cn74-zerar:hover{transform:translateY(-1px)}.cn74-zerar.on{border-color:var(--bad,#d33);background:rgba(227,16,31,.06)}
 .cn74-cego i,.cn74-dica i,.cn74-link i{font-size:18px}
+.cnt-ult{grid-template-columns:minmax(0,1fr)}.cnt-ult>div{min-width:0}.cnt-ult>div>button{flex:none}
+@media(max-width:560px){.cnt-ult>div{gap:6px;padding:10px 8px}.cnt-ult .q{min-width:40px;font-size:18px}.cnt-ult .nm b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}.cnt-ult>div>button{padding-left:8px;padding-right:8px}}
 .cn74-tab td:first-child{white-space:normal!important;min-width:150px}.cn74-tab th,.cn74-tab td{padding-left:8px!important;padding-right:8px!important}
 @media(max-width:700px){.cn-tab.cn74-d tr{grid-template-columns:repeat(4,1fr)}.cn74-tab td:first-child{min-width:0}}`;
   document.head.appendChild(st);
