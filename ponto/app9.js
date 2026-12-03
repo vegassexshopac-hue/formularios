@@ -183,6 +183,8 @@ document.write('<script src="app68.js?v=68"><\/script>');
 document.write('<script src="app69.js?v=69"><\/script>');
 /* v73: trava no "encerrar o dia" — encerrar cedo (ex.: na hora do almoço) abre uma pergunta com o botão do almoço em destaque; botão de baixo com nome que não confunde; "Encerrou sem querer?" avisa a administração (app73.js; sem servidor) */
 document.write('<script src="app73.js?v=73"><\/script>');
+/* v74: Balanço seguro (A e B) — zerar não contados desmarcado e com confirmação; venda depois da contagem entra na conta ao fechar; revisão completa com Mostrar mais e planilha; contagem às cegas (equipe não vê o saldo do local em contagem) e só com PIN (saiu do link) (app74.js; servidor ESTOQUE.gs v74) */
+document.write('<script src="app74.js?v=74"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
 document.write('<script src="rapido.js?v=rap1"><\/script>');
 document.write('<script src="app12.js?v=35"><\/script>');

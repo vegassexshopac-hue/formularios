@@ -79,8 +79,40 @@ function estPacote_(admin) {
             entradas: ler_('Entradas').filter(function (e) { return String(e.criada_em).slice(0, 10) >= desde; }).map(estEntrada_).reverse().slice(0, 80),
             vinculos: ler_('VinculosEstoque').map(function (v) { return { chave: v.chave, ean: v.ean, produto_id: v.produto_id }; }) };
   if (admin) p.movimentos = ler_('MovEstoque').slice(-400).map(limpar_).reverse();
+  else {   // v74 — contagem às cegas: enquanto um local está em contagem, a equipe não recebe o saldo dele
+    var cegos = estLocaisEmContagem_();
+    if (cegos.length) { p.saldos = p.saldos.filter(function (s) { return cegos.indexOf(s.loja) < 0; }); }
+    p.cegos = cegos;
+  }
   return p;
 }
+/* v74: locais com contagem aberta (o saldo deles fica escondido da equipe até a administração fechar) */
+function estLocaisEmContagem_() {
+  var m = {}; ler_('Contagens').forEach(function (c) { if (c.status === 'aberta') m[c.local] = 1; });
+  return Object.keys(m);
+}
+/* v74: o que entrou/saiu de cada produto DEPOIS da última leitura dele na contagem (venda, saída, entrada, transferência…).
+   Ao fechar, o estoque fica = contado + isso. Ex.: contou 10 de manhã, vendeu 2 à tarde → fica 8.
+   Devolve {produto_id: {ultima: 'AAAA-MM-DD HH:mm:ss', delta: N}} só para quem teve movimento. */
+function estContagemDepois_(c) {
+  var ultima = {};
+  ler_('ContagemLeituras').forEach(function (l) {
+    if (l.contagem_id !== c.id) return;
+    var q = String(l.quando || ''); if (!ultima[l.produto_id] || q > ultima[l.produto_id]) ultima[l.produto_id] = q;
+  });
+  var desde = String(c.criada_em || ''), out = {};
+  ler_('MovEstoque').forEach(function (m) {
+    var u = ultima[m.produto_id]; if (!u || m.loja !== c.local) return;
+    var q = String(m.quando || ''); if (q < desde || q <= u) return;
+    if (m.tipo === 'contagem' || m.tipo === 'contagem_desfeita') return;
+    var d = estNum_(m.qtd); if (!d) return;
+    var o = out[m.produto_id] || (out[m.produto_id] = { ultima: u, delta: 0 });
+    o.delta = Math.round((o.delta + d) * 1000) / 1000;
+  });
+  Object.keys(out).forEach(function (k) { if (!out[k].delta) delete out[k]; });
+  return out;
+}
+function estContagemDepoisMapa_(c) { var d = estContagemDepois_(c), m = {}; Object.keys(d).forEach(function (k) { m[k] = d[k].delta; }); return m; }
 
 /* ───────── v54: fim do depósito ─────────
    Roda uma vez só (Config › estoque_sem_deposito). O saldo que estava no depósito soma na prateleira da mesma loja,
@@ -387,7 +419,7 @@ function estOp_(req, por, admin) {
   if (op === 'arrRevisar') { if (!admin) throw new Error('Só a administração'); return estArrRevisar_(req); }
   if (op === 'confirmar') return { entrada: estConfirmar_(req, por) };
   if (op === 'contar') return { contagem: estContar_(req, por) };
-  if (op === 'contagem') return { contagem: estContagemTotais_(String(req.id || '')) };
+  if (op === 'contagem') { var ctT = estContagemTotais_(String(req.id || '')); if (admin) ctT.depois = estContagemDepoisMapa_(estContagemAchar_(ctT.id, false)); return { contagem: ctT }; }
   if (op === 'transferir') return { transferencia: estTransferir_(req, por, admin) };
   if (op === 'receberTransf') return { transferencia: estReceberTransf_(req, por) };
   if (op === 'saida') { estSaida_(req, por, admin); return {}; }
@@ -436,10 +468,12 @@ function estOp_(req, por, admin) {
 function estFotosChave_() { return String(cfg_('fotos_chave') || '').trim(); }
 /* Config › fotos_contagem: '0' = a contagem de estoque NÃO aparece no link (só fotos, nome, código, categoria e preço).
    Padrão ligada ('1'). A administração liga/desliga no modal "Link sem PIN" (v21). */
-function estFotosContagemOn_() { return String(cfg_('fotos_contagem') == null ? '1' : cfg_('fotos_contagem')).trim() !== '0'; }
+function estFotosContagemOn_() { return false; }   // v74: a contagem saiu do link sem PIN (é só dentro do portal, com o PIN de cada uma)
+var EST_CONTAGEM_SO_PIN = 'A contagem de estoque agora é feita dentro do portal, com o seu PIN: entre no portal › Estoque › Contar.';
 function estFotosLink_(req) {
-  if (req.contagem === 'ligar' || req.contagem === 'desligar') {
-    setCfg_('fotos_contagem', req.contagem === 'ligar' ? '1' : '0');
+  if (req.contagem === 'ligar') throw new Error(EST_CONTAGEM_SO_PIN);
+  if (req.contagem === 'desligar') {
+    setCfg_('fotos_contagem', '0');
     log_('Administração', 'contagem pelo link', req.contagem === 'ligar' ? 'ligada' : 'desligada');
     return { chave: estFotosChave_(), contagem: estFotosContagemOn_() };
   }
@@ -544,6 +578,7 @@ function estFotosPublico_(req) {
     comTrava_(function () { estArrRegistrar_({ por: por, produto_id: p0.id, produto: p0.nome, tipo: 'foto', campo: 'foto', antes: fotoAntes, depois: url }); });
     return { ok: true, foto: url };
   }
+  if (op === 'contar' || op === 'contagem') throw new Error(EST_CONTAGEM_SO_PIN);   // v74 (antes caía na lista e a tela dizia "salvo" sem gravar)
   if (op === 'corrigir') return estProdutoCorrigir_(achar().id, req.campos, por, por + ' (link)', false);
   if (op === 'editados') {   // o que já foi mexido no mutirão (para conferir e corrigir) — sem contagem por pessoa
     return { ok: true, historico: ler_('Arrumacao').map(function (a) { return { id: a.id, quando: a.quando, por: a.por, produto_id: a.produto_id, produto: a.produto, tipo: a.tipo, campo: a.campo, antes: a.antes, depois: a.depois, status: a.status }; }).reverse().slice(0, 2000) };
@@ -765,7 +800,9 @@ function estContagemDetalhe_(req) {
       itens.push({ produto_id: m.produto_id, produto: cat[m.produto_id] || m.produto, antes: Math.round((sd - q) * 1000) / 1000, contado: sd, dif: q, obs: m.obs || '' }); });
   } else {
     var t = estContagemTotais_(c.id).totais, sal = {}; estSaldos_().forEach(function (s) { if (s.loja === c.local) sal[s.produto_id] = s.qtd; });
-    Object.keys(t).forEach(function (pid) { var a = sal[pid] || 0, q = Math.max(0, t[pid]); itens.push({ produto_id: pid, produto: cat[pid] || pid, antes: a, contado: q, dif: Math.round((q - a) * 1000) / 1000 }); });
+    var dpD = estContagemDepoisMapa_(c);
+    Object.keys(t).forEach(function (pid) { var a = sal[pid] || 0, q = Math.max(0, t[pid]), dp = dpD[pid] || 0, fica = Math.max(0, Math.round((q + dp) * 1000) / 1000);
+      itens.push({ produto_id: pid, produto: cat[pid] || pid, antes: a, contado: q, depois: dp, dif: Math.round((fica - a) * 1000) / 1000 }); });
   }
   itens.forEach(function (i) { i.quem = Object.keys(quem[i.produto_id] || {}); });
   var o = limpar_(c); try { o.resumo = JSON.parse(c.resumo || '{}'); } catch (e) { o.resumo = {}; }
@@ -815,7 +852,8 @@ function estContagemAjustar_(req, por) {
     if (d === 0 && t[pid] != null) return;
     estContar_({ contagem_id: c.id, leituras: [{ uid: 'A' + new Date().getTime() + Math.floor(Math.random() * 1e4), produto_id: pid, delta: d, zero: d === 0 }] }, por + ' (ajuste)');
   });
-  return estContagemTotais_(cid);
+  var ctA = estContagemTotais_(cid); ctA.depois = estContagemDepoisMapa_(estContagemAchar_(cid, false));
+  return ctA;
 }
 function estContagemAchar_(id, aberta) {
   var c = ler_('Contagens').filter(function (x) { return x.id === id; })[0];
@@ -869,14 +907,18 @@ function estContagemFecharDentro_(req, por) {
   var c = estContagemAchar_(String(req.id || ''), true), t = estContagemTotais_(c.id).totais;
   var cat = {}; ler_('Produtos').forEach(function (p) { cat[p.id] = p; });
   var atuais = {}; estSaldos_().forEach(function (s) { if (s.loja === c.local) atuais[s.produto_id] = s.qtd; });
-  var lista = [], sobra = 0, falta = 0, iguais = 0, zerados = 0;
+  var lista = [], sobra = 0, falta = 0, iguais = 0, zerados = 0, ajustados = 0;
+  var dep = estContagemDepois_(c);   // v74: venda/saída/entrada feita depois que o produto foi contado
   Object.keys(t).forEach(function (pid) {
     if (!cat[pid]) return;
-    var q = Math.max(0, t[pid]), antes = atuais[pid] || 0;
+    var contado = Math.max(0, t[pid]), dp = dep[pid] ? dep[pid].delta : 0, antes = atuais[pid] || 0;
+    var q = Math.max(0, Math.round((contado + dp) * 1000) / 1000);
     if (q > antes) sobra += q - antes; else if (q < antes) falta += antes - q; else iguais++;
-    lista.push({ produto_id: pid, produto: cat[pid].nome, loja: c.local, definir: q });
+    var it = { produto_id: pid, produto: cat[pid].nome, loja: c.local, definir: q };
+    if (dp) { it.obs = 'contado ' + contado + ' · ' + (dp > 0 ? '+' : '') + dp + ' depois da contagem'; ajustados++; }
+    lista.push(it);
   });
-  if (req.zerar) Object.keys(atuais).forEach(function (pid) {
+  if (req.zerar === true || req.zerar === 'true') Object.keys(atuais).forEach(function (pid) {
     if (t[pid] != null || !cat[pid] || atuais[pid] === 0) return;
     if (atuais[pid] > 0) falta += atuais[pid];
     lista.push({ produto_id: pid, produto: cat[pid].nome, loja: c.local, definir: 0, obs: 'não contado' }); zerados++;
@@ -884,7 +926,7 @@ function estContagemFecharDentro_(req, por) {
   if (!lista.length) throw new Error('Nada contado ainda');
   estMovimentar_(lista, 'contagem', c.nome, por, '', 'K' + c.id);
   c.status = 'fechada'; c.fechada_em = agora_(); c.fechada_por = por;
-  c.resumo = JSON.stringify({ produtos: Object.keys(t).length, pecas: Object.keys(t).reduce(function (s, k) { return s + Math.max(0, t[k]); }, 0), sobra: sobra, falta: falta, iguais: iguais, zerados: zerados });
+  c.resumo = JSON.stringify({ produtos: Object.keys(t).length, pecas: Object.keys(t).reduce(function (s, k) { return s + Math.max(0, t[k]); }, 0), sobra: sobra, falta: falta, iguais: iguais, zerados: zerados, ajustados: ajustados });
   gravar_('Contagens', c);
   log_(por, 'contagem fechada', c.nome + ' · ' + c.resumo);
 }
@@ -924,6 +966,7 @@ function estItensValidos_(itens) {
 function estConferirSaldo_(itens, local, admin) {
   var atual = {}; estSaldos_().forEach(function (s) { if (s.loja === local) atual[s.produto_id] = s.qtd; });
   var faltam = itens.filter(function (i) { return i.qtd > (atual[i.produto_id] || 0); });
+  if (faltam.length && !admin && estLocaisEmContagem_().indexOf(local) >= 0) return faltam;   // v74: local em contagem — o saldo do sistema está em revisão; não bloqueia nem revela o número (fica no MovEstoque e entra no fechamento)
   if (faltam.length && !admin) throw new Error('Não tem essa quantidade em ' + ((estLocaisMapa_()[local] || {}).nome || local) + ': ' +
     faltam.slice(0, 3).map(function (i) { return i.produto + ' (tem ' + (atual[i.produto_id] || 0) + ', pediu ' + i.qtd + ')'; }).join(', ') + (faltam.length > 3 ? ' e mais ' + (faltam.length - 3) : '') + '. Confira a contagem ou peça para a administração ajustar.');
   return faltam;
