@@ -37,3 +37,5 @@ api = async function api(a, dados={}){
 document.write('<script src="arvore.js?v=72"><\/script>');
 /* v71 (30/11/2026): Guirlanda do Pós-venda (guirlanda.js; servidor ARVORE.gs), depois da árvore. */
 document.write('<script src="guirlanda.js?v=73"><\/script>');
+/* v75 (04/12/2026): ponto na escala 5x2 a partir de 14/12 (escala5x2.js): 8h por dia, folga fixa sem falta, banco recomeça do zero. */
+document.write('<script src="escala5x2.js?v=75"><\/script>');
