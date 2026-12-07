@@ -4,6 +4,7 @@
      brilhando, a árvore "respira", presentes no pé que pulam de vez em quando.
    • Cada bolinha balança no fio, com a FOTO da vendedora dentro (foto do cadastro, v39) e um aro na cor dela;
      sem foto, fica a inicial. Bolinha nova cai do alto, quica e solta brilho.
+   • v78c: o balão mostra quanto ela vendeu no dia e acende só as bolinhas dela (as outras apagam), com "N bolinhas · faltam X para a surpresa".
    • v78b: tocar na bolinha abre um balão em cima dela com a foto, o nome e o DIA ("terça-feira, 02/12"); some em 5 s ou no toque.
    • Legenda com a fotinho de cada uma; o número de bolinhas conta na primeira vez que abre.
    • Quem pediu menos movimento no aparelho (prefers-reduced-motion) vê tudo parado.
@@ -53,6 +54,10 @@
 .av-b2:focus{outline:none}
 @keyframes avBalao{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 .av-b2.sel .av-bola2{filter:drop-shadow(0 0 8px #FFE08A) brightness(1.15)}
+.av-b2{transition:opacity .35s}.av-foco .av-b2:not(.mesma){opacity:.2}
+.av-foco .av-b2.mesma .av-bola2{filter:drop-shadow(0 0 9px #FFE08A) brightness(1.18)}
+.av-balao .av-bval{display:block;white-space:nowrap;font-weight:900;font-size:16px;color:#1C1416;margin-top:2px}
+.av-balao .av-bcont{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed #e6dcdc;font-size:12.5px;color:#6b5b5e}
 @media(prefers-reduced-motion:reduce){.av-neve,.av-cadente{display:none}.av-arv,.av-luzinha,.av-festao,.av-raios,.av-estrela,.av-halo,.av-brilho,.av-b2,.av-b2 .av-cai,.av-estouro,.av-presente,.av-cont b.av-conta,.av-leg span{animation:none!important}.av-luzinha{opacity:1}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
@@ -60,6 +65,17 @@
 const AV78_LUZES = ['#E3101F', '#F5B524', '#FFFFFF', '#FF6FA8', '#7FB7FF', '#5BD49B'];
 const av78Foto = p => { try{ const f = typeof fotoDe39 === 'function' ? fotoDe39({ id:p.id, nome:p.nome }) : ''; return f ? (typeof fotoUrl39 === 'function' ? fotoUrl39(f, 120) : f) : ''; }catch(e){ return ''; } };
 const av78Rnd = n => { const x = Math.sin(n * 91.7 + 13.3) * 43758.5453; return x - Math.floor(x); };
+/* quanto a vendedora vendeu no dia (soma das lojas, aba Vendas do mês que já vem com o portal) */
+function av78Vendido(pid, dia){
+  try{ const vs = (S.sess?.dados?.metas?.vendas) || (S.adm?.dados?.vendas) || [];
+    return Math.round(vs.filter(v=>v.colaboradora_id===pid && String(v.data)===dia).reduce((t,v)=>t+(Number(v.valor)||0),0)*100)/100; }catch(e){ return 0; }
+}
+function av78Limpar(caixa){
+  if(!caixa) return; clearTimeout(AVM.balao);
+  caixa.querySelectorAll('.av-balao').forEach(e=>e.remove());
+  caixa.querySelectorAll('.av-b2.sel,.av-b2.mesma').forEach(e=>e.classList.remove('sel','mesma'));
+  caixa.querySelector('svg')?.classList.remove('av-foco');
+}
 const AV78_SEM = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 /* tocar na bolinha: balão em cima dela com a foto, o nome e o dia (dia da semana + data) */
 function av78Toque(g, ev){
@@ -67,19 +83,21 @@ function av78Toque(g, ev){
     ev && ev.stopPropagation();
     const caixa = g.closest('.av-noite'); if(!caixa) return;
     const velho = caixa.querySelector('.av-balao'), eraEssa = velho && velho.dataset.id === g.dataset.id;
-    caixa.querySelectorAll('.av-balao').forEach(e=>e.remove()); caixa.querySelectorAll('.av-b2.sel').forEach(e=>e.classList.remove('sel'));
+    av78Limpar(caixa);
     if(eraEssa) return;
     const d = g.dataset.dia, dt = new Date(d + 'T12:00:00'), sem = AV78_SEM[dt.getDay()];
     const r = g.querySelector('.av-bola2').getBoundingClientRect(), rc = caixa.getBoundingClientRect();
     const x = Math.min(rc.width - 95, Math.max(95, r.left + r.width/2 - rc.left)), topo = r.top - rc.top, baixo = topo < 110;
     const b = document.createElement('div'); b.className = 'av-balao' + (baixo ? ' baixo' : ''); b.dataset.id = g.dataset.id;
     b.style.left = x + 'px'; b.style.top = (baixo ? r.bottom - rc.top : topo) + 'px';
-    const pid = g.dataset.pid, nome = g.dataset.nome;
+    const pid = g.dataset.pid, nome = g.dataset.nome, val = av78Vendido(pid, d);
+    const mesmas = [...caixa.querySelectorAll('.av-b2')].filter(x=>x.dataset.pid === pid), n = mesmas.length, por = AVM.por || 4, falta = por - (n % por);
+    const svg = caixa.querySelector('svg'); svg && svg.classList.add('av-foco'); mesmas.forEach(x=>x.classList.add('mesma'));
     b.innerHTML = (typeof avatar === 'function' ? avatar({id:pid, nome, cor:g.dataset.cor}, '', 42) : '') +
-      `<div><b>${esc(nome)}</b><span class="av-bdia">${sem.charAt(0).toUpperCase()+sem.slice(1)}, ${cpDia(d)}</span><small>Bateu o valor do dia 🎄</small></div>`;
-    b.onclick = () => { b.remove(); g.classList.remove('sel'); };
+      `<div><b>${esc(nome)}</b><span class="av-bdia">${sem.charAt(0).toUpperCase()+sem.slice(1)}, ${cpDia(d)}</span>${val ? `<span class="av-bval">vendeu ${brl2(val)}</span>` : '<small>Bateu o valor do dia 🎄</small>'}<span class="av-bcont">🎄 ${n} bolinha${n===1?'':'s'} no mês · faltam ${falta} para a próxima surpresa</span></div>`;
+    b.onclick = () => av78Limpar(caixa);
     caixa.appendChild(b); g.classList.add('sel');
-    clearTimeout(AVM.balao); AVM.balao = setTimeout(()=>{ b.remove(); g.classList.remove('sel'); }, 5000);
+    clearTimeout(AVM.balao); AVM.balao = setTimeout(()=>av78Limpar(caixa), 7000);
   }catch(e){}
 }
 
@@ -87,7 +105,7 @@ avArvore = function(a){
   const eqp = (a.equipe||[]).map((p,i)=>({...p, cor:avCor(p,i), foto:av78Foto(p)}));
   const bolas = []; eqp.forEach(p=>(p.dias||[]).forEach(d=>bolas.push({d, p, id:p.id+'|'+d})));
   bolas.sort((x,y)=>x.d.localeCompare(y.d) || String(x.p.id).localeCompare(String(y.p.id)));
-  const primeira = AVM.vistos === null; AVM.vistos = AVM.vistos || new Set();
+  const primeira = AVM.vistos === null; AVM.vistos = AVM.vistos || new Set(); AVM.por = a.por || 4;
   const camada = (t,b,w) => `<polygon points="200,${t} ${200+w},${b} ${200-w},${b}" fill="url(#av-pinho)" stroke="#1f6b47" stroke-width="2" stroke-linejoin="round"/>`;
   // pisca-pisca: um fio em curva em cada andar, com luzinhas que acendem em sequência
   const fios = [[64,150,58,18],[140,262,96,24],[236,372,140,30]];
