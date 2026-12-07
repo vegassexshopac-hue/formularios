@@ -283,12 +283,14 @@ function cx48Card(loja){
   if(L.abertura) tl.push(`<li>🔓 Aberto por <b>${esc(primeiroNome(L.abertura.por))}</b> às ${esc(L.abertura.hora)}${L.abertura.status==='diferenca'?' <span class="cx48-st nao">diferença</span>':''}</li>`);
   (L.passagens||[]).forEach(p=>tl.push(`<li>🔁 Passagem: <b>${esc(primeiroNome(p.por))}</b> → <b>${esc(primeiroNome(p.por2))}</b> às ${esc(p.hora)}${p.status==='diferenca'?' <span class="cx48-st nao">diferença</span>':' ✔'}</li>`));
   if(L.suprimentos) tl.push(`<li>➕ ${L.suprimentos} suprimento(s) de troco</li>`);
+  (L.despesas||[]).forEach(d=>tl.push(`<li>🧾 Despesa: <b>${esc(d.categoria)}</b> ${cx48Brl(d.valor)} · ${esc(d.obs)} — ${esc(primeiroNome(d.por))} às ${esc(d.hora)}${d.foto?' 📷':''}</li>`));
   if(L.fechamento) tl.push(`<li>🔒 Fechado por <b>${esc(primeiroNome(L.fechamento.por))}</b> às ${esc(L.fechamento.hora)}</li>`);
   const btns = [];
   if(!L.aberto && !L.fechado) btns.push(`<button class="btn ouro" onclick="cx48Abrir('${loja}')"><i class="ti ti-lock-open"></i> Abrir o caixa</button>`);
   if(L.aberto){
     btns.push(`<button class="btn" onclick="cx48Passagem('${loja}')"><i class="ti ti-arrows-exchange"></i> Passagem de turno</button>`);
     btns.push(`<button class="btn" onclick="cx48Suprimento('${loja}')"><i class="ti ti-coin"></i> Suprimento</button>`);
+    btns.push(`<button class="btn" onclick="cx48Despesa('${loja}')"><i class="ti ti-receipt"></i> Despesa (compra)</button>`);
   }
   const fx = (typeof opD==='function' ? (opD().fechamentos||[]) : []).find(f=>f.data===hojeISO() && f.loja===loja);
   if(L.aberto) btns.push(`<button class="btn pri" onclick="opFecharCaixa('${loja}')"><i class="ti ti-lock"></i> Fechar o caixa</button>`);
@@ -343,6 +345,18 @@ function cx48PinCampo(campo, ph){ return `<input class="inp num cx48-pin" type="
 function cx48Abrir(loja){ CXM = {op:'abrir', loja: loja || lojaAtual(), quem:'', pin:'', contado:'', obs:'', verObs:false, todas:false, ocupado:false}; if(!cx48Checar()) return; cx48Modal(); }
 function cx48Passagem(loja){ CXM = {op:'passagem', loja: loja || lojaAtual(), quem:'', pin:'', quem2:'', pin2:'', contado:'', obs:'', todas:false, ocupado:false}; if(!cx48Checar()) return; cx48Modal(); }
 function cx48Suprimento(loja){ CXM = {op:'suprimento', loja: loja || lojaAtual(), quem:'', pin:'', valor:'', obs:'', todas:false, ocupado:false}; if(!cx48Checar()) return; cx48Modal(); }
+/* v83: despesa — dinheiro que SAI da gaveta para comprar algo da loja (água, parafuso…) */
+function cx48Despesa(loja){ CXM = {op:'despesa', loja: loja || lojaAtual(), quem:'', pin:'', valor:'', obs:'', cat:'', foto:null, todas:false, ocupado:false}; if(!cx48Checar()) return; cx48Modal(); }
+const CX83_CATS = [['agua','Água e café','💧'],['limpeza','Limpeza','🧽'],['material','Material / ferramenta','🔩'],['manutencao','Manutenção','🛠️'],['escritorio','Escritório','📎'],['outro','Outro','🧾']];
+function cx83Foto(inp){
+  const f = inp.files && inp.files[0]; if(!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = ()=>{ try{ const m = 1000, k = Math.min(1, m/Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    if(CXM){ CXM.foto = cv.toDataURL('image/jpeg', .72).split(',')[1]; cx48Modal(); } }catch(e){ toast('Não consegui usar essa foto', true); } URL.revokeObjectURL(url); };
+  img.onerror = ()=>{ toast('Não consegui abrir essa foto', true); URL.revokeObjectURL(url); };
+  img.src = url;
+}
 function cx48Checar(){
   if(!cx48D()){ toast('Falta publicar o servidor novo do caixa (CAIXA.gs).', true); return false; }
   if(!cx48PodeAqui()){ toast('Isso é feito no computador da loja.', true); return false; }
@@ -351,7 +365,7 @@ function cx48Checar(){
 }
 function cx48Modal(){
   const c = CXM; if(!c) return;
-  const tit = {abrir:'🔓 Abrir o caixa', passagem:'🔁 Passagem de turno', suprimento:'➕ Suprimento de troco'}[c.op];
+  const tit = {abrir:'🔓 Abrir o caixa', passagem:'🔁 Passagem de turno', suprimento:'➕ Suprimento de troco', despesa:'🧾 Despesa (compra com o dinheiro do caixa)'}[c.op];
   let corpo = '';
   if(c.op==='abrir') corpo = `
     <p class="suave" style="margin:0 0 6px">Loja <b>${esc(cx48LojaNome(c.loja))}</b> · conte <b>todo</b> o dinheiro da gaveta antes de digitar. O valor esperado não aparece (contagem às cegas).</p>
@@ -373,10 +387,19 @@ function cx48Modal(){
     ${c.quem?`${cx48PinCampo('pin','PIN de '+primeiroNome(cx48Colab(c.quem).nome))}
     <div class="cx48-passo">2 · Valor (R$)</div><input class="inp num" inputmode="decimal" placeholder="0,00" value="${esc(c.valor)}" oninput="CXM.valor=this.value">
     <div class="cx48-passo">3 · De onde veio</div><input class="inp" placeholder="Ex.: troco trazido pela Madu" value="${esc(c.obs)}" oninput="CXM.obs=this.value">`:''}`;
+  if(c.op==='despesa') corpo = `
+    <p class="suave" style="margin:0 0 6px">Dinheiro que <b>saiu</b> da gaveta para comprar algo da loja (água, parafuso, produto de limpeza…). Fica registrado e sai do esperado do fechamento.</p>
+    <div class="cx48-passo">1 · Quem pegou o dinheiro</div>${cx48Pessoas(c.loja,'quem')}
+    ${c.quem?`${cx48PinCampo('pin','PIN de '+primeiroNome(cx48Colab(c.quem).nome))}
+    <div class="cx48-passo">2 · Valor que saiu da gaveta (R$)</div><input class="inp num" inputmode="decimal" placeholder="0,00" value="${esc(c.valor)}" oninput="CXM.valor=this.value">
+    <div class="cx48-passo">3 · O que comprou</div><div class="cx83-cats">${CX83_CATS.map(([k,n,e])=>`<button class="cx83-cat ${c.cat===k?'on':''}" onclick="CXM.cat='${k}';cx48Modal()"><span>${e}</span>${n}</button>`).join('')}</div>
+    <input class="inp" style="margin-top:8px" placeholder="Ex.: 2 galões de água · 10 parafusos" value="${esc(c.obs)}" oninput="CXM.obs=this.value">
+    <div class="cx48-passo">4 · Foto do cupom <small class="suave">(opcional)</small></div>
+    <label class="btn largo" style="cursor:pointer"><i class="ti ti-camera"></i> ${c.foto?'Foto anexada ✔ (trocar)':'Tirar foto do cupom'}<input type="file" accept="image/*" capture="environment" style="display:none" onchange="cx83Foto(this)"></label>`:''}`;
   $('#modal').innerHTML = `<div class="veu" onclick="if(event.target===this)cx48Fechar()"><div class="modal">
     <div class="modal-t"><h3 class="cresce">${tit}</h3><button class="icone" onclick="cx48Fechar()"><i class="ti ti-x"></i></button></div>
     <div class="modal-c">${corpo}
-      <button class="btn pri largo" style="margin-top:14px" onclick="cx48Enviar()" ${c.ocupado?'disabled':''}><i class="ti ti-lock-check"></i> ${c.ocupado?'Gravando…':{abrir:'Abrir o caixa', passagem:'Confirmar a passagem', suprimento:'Registrar suprimento'}[c.op]}</button>
+      <button class="btn pri largo" style="margin-top:14px" onclick="cx48Enviar()" ${c.ocupado?'disabled':''}><i class="ti ti-lock-check"></i> ${c.ocupado?'Gravando…':{abrir:'Abrir o caixa', passagem:'Confirmar a passagem', suprimento:'Registrar suprimento', despesa:'Registrar despesa'}[c.op]}</button>
     </div></div></div>`;
 }
 function cx48Fechar(){ CXM = null; fecharModal(); }
@@ -387,9 +410,10 @@ async function cx48Enviar(){
   if(c.op==='passagem' && (!c.quem2 || !c.pin2)) return toast('Escolha quem fica e digite o PIN dela', true);
   if((c.op==='abrir' || c.op==='passagem') && String(c.contado).trim()==='') return toast('Digite o dinheiro contado', true);
   if(c.op==='suprimento' && !num2(c.valor)) return toast('Digite o valor', true);
+  if(c.op==='despesa'){ if(!num2(c.valor)) return toast('Digite o valor que saiu da gaveta', true); if(!c.cat) return toast('Toque no que foi comprado', true); if(String(c.obs||'').trim().length<3) return toast('Escreva o que comprou', true); }
   c.ocupado = true; cx48Modal();
   try{
-    const r = await api('caixa', {op:c.op, eid:c.quem, pin:c.pin, eid2:c.quem2||'', pin2:c.pin2||'', loja:c.loja, contado:c.contado, valor:c.valor, obs:c.obs});
+    const r = await api('caixa', {op:c.op, eid:c.quem, pin:c.pin, eid2:c.quem2||'', pin2:c.pin2||'', loja:c.loja, contado:c.contado, valor:c.valor, obs:c.obs, ...(c.op==='despesa'?{categoria:c.cat, foto:c.foto?{base64:c.foto}:null}:{})});
     if(S.sess?.dados) S.sess.dados.caixa48 = r.caixa48;
     if(S.adm?.dados && S.adm.dados.caixa48 && r.caixa48) S.adm.dados.caixa48.hoje = r.caixa48;
     const f = r.feito || {}; CXM = null;
@@ -404,8 +428,8 @@ async function cx48Enviar(){
 }
 function cx48Resultado(op, f){
   const dif = Number(f.diferenca)||0, ok = f.status!=='diferenca';
-  const t = op==='abrir' ? (ok?'Caixa aberto!':'Caixa aberto com diferença') : op==='passagem' ? (ok?'Passagem feita — bateu!':'Passagem com diferença') : 'Suprimento registrado';
-  const s = op==='suprimento' ? `${brl2(f.valor)} entraram na gaveta.` : ok ? (op==='abrir'?'Boas vendas! 💃 Dinheiro liberado no PDV.':'A gaveta agora é de quem ficou.') : `Diferença de ${cx48Brl(dif)}. A administração foi avisada.`;
+  const t = op==='abrir' ? (ok?'Caixa aberto!':'Caixa aberto com diferença') : op==='passagem' ? (ok?'Passagem feita — bateu!':'Passagem com diferença') : op==='despesa' ? 'Despesa registrada' : 'Suprimento registrado';
+  const s = op==='despesa' ? `${brl2(f.valor)} saíram da gaveta (${f.categoria||'despesa'}). Guarde o cupom junto com o caixa.` : op==='suprimento' ? `${brl2(f.valor)} entraram na gaveta.` : ok ? (op==='abrir'?'Boas vendas! 💃 Dinheiro liberado no PDV.':'A gaveta agora é de quem ficou.') : `Diferença de ${cx48Brl(dif)}. A administração foi avisada.`;
   $('#modal').innerHTML = `<div class="veu" onclick="if(event.target===this)fecharModal()"><div class="modal"><div class="modal-c cx48-res">
     <div class="g">${ok?'✅':'⚠️'}</div><b>${esc(t)}</b><p class="suave">${esc(s)}</p>
     <button class="btn pri largo" style="margin-top:10px" onclick="fecharModal()">Concluir</button></div></div></div>`;
@@ -435,7 +459,7 @@ if(typeof opFormas!=='undefined'){
         const f = [...box.querySelectorAll('.campo')].find(x=>/Fundo de troco/.test(x.textContent));
         if(f) f.outerHTML = `<div class="nota info" style="margin-bottom:10px"><i class="ti ti-lock-open"></i><div>Fundo de troco = o que foi contado na <b>abertura</b> (${esc(primeiroNome(L.abertura.por))} às ${esc(L.abertura.hora)}). Conte tudo que está na gaveta agora.</div></div>`;
         const n = [...box.querySelectorAll('.nota.info')].find(x=>/Contagem às cegas/.test(x.textContent));
-        if(n) n.querySelector('div').textContent = 'Contagem às cegas: o valor esperado só aparece depois que você fecha. Dinheiro = abertura + suprimentos + vendas em dinheiro − sangrias do dia.';
+        if(n) n.querySelector('div').textContent = 'Contagem às cegas: o valor esperado só aparece depois que você fecha. Dinheiro = abertura + suprimentos + vendas em dinheiro − sangrias − despesas do dia.';
       }
       if(L && hoje && !opAdmin()){
         const bt = box.querySelector('#btn-cx');
@@ -495,14 +519,15 @@ if(typeof admCaixa==='function'){
         return `<span class="op-kpi ${L.aberto?'pos':''}"><b style="font-size:13px">${esc(cx48LojaNome(k))}</b>${st}${L.abertura?` por ${esc(primeiroNome(L.abertura.por))} ${esc(L.abertura.hora)} (${brl2(L.abertura.contado)})`:''}${L.passagens?.length?` · ${L.passagens.length} passagem(ns)`:''}${L.fechado?` <button class="btn p" style="height:28px;padding:0 10px;margin-left:6px" onclick="cx48AdmReabrir('${k}')"><i class="ti ti-lock-open"></i> Reabrir</button>`:''}</span>`; }).join('');
       const ym = S.adm.mes || hojeISO().slice(0,7);
       const movs = (C.movs||[]).filter(m=>String(m.data).startsWith(ym));
-      const ico = {abertura:'🔓', passagem:'🔁', suprimento:'➕'};
-      const desc = m => m.tipo==='suprimento' ? `${brl2(m.valor)} · ${esc(m.obs||'')}` : `contado ${brl2(m.contado)}${m.esperado!=null?` · esperado ${brl2(m.esperado)}`:''}${m.diferenca?` · <b>${cx48Brl(m.diferenca)}</b>`:''}${m.obs?' · '+esc(m.obs):''}`;
-      const lista = movs.map(m=>`<button class="cx48-mov ${m.status}" onclick="cx48AdmMov('${m.id}')"><span class="d">${ico[m.tipo]||'💵'}</span><span class="cresce"><b>${esc(cx48LojaNome(m.loja))} · ${ddmm(m.data)} ${esc(String(m.criado_em).slice(11,16))} · ${m.tipo==='passagem'?esc(primeiroNome(m.por))+' → '+esc(primeiroNome(m.por2)):esc(primeiroNome(m.por))}</b><small>${m.tipo==='abertura'?'Abertura':m.tipo==='passagem'?'Passagem de turno':'Suprimento'} · ${desc(m)}</small></span>${m.status==='diferenca'?'<span class="cx48-st nao">diferença</span>':m.status==='conferido'?'<span class="cx48-st fechado">conferido</span>':''}</button>`).join('');
+      const ico = {abertura:'🔓', passagem:'🔁', suprimento:'➕', despesa:'🧾'};
+      const CATN = Object.fromEntries(CX83_CATS.map(([k,n])=>[k,n]));
+      const desc = m => m.tipo==='despesa' ? `<b>${brl2(m.valor)}</b> · ${esc(CATN[m.categoria]||m.categoria||'')} · ${esc(m.obs||'')}${m.anexo?` · <a href="${esc(m.anexo)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">cupom 📷</a>`:''}` : m.tipo==='suprimento' ? `${brl2(m.valor)} · ${esc(m.obs||'')}` : `contado ${brl2(m.contado)}${m.esperado!=null?` · esperado ${brl2(m.esperado)}`:''}${m.diferenca?` · <b>${cx48Brl(m.diferenca)}</b>`:''}${m.obs?' · '+esc(m.obs):''}`;
+      const lista = movs.map(m=>`<button class="cx48-mov ${m.status}" onclick="cx48AdmMov('${m.id}')"><span class="d">${ico[m.tipo]||'💵'}</span><span class="cresce"><b>${esc(cx48LojaNome(m.loja))} · ${ddmm(m.data)} ${esc(String(m.criado_em).slice(11,16))} · ${m.tipo==='passagem'?esc(primeiroNome(m.por))+' → '+esc(primeiroNome(m.por2)):esc(primeiroNome(m.por))}</b><small>${m.tipo==='abertura'?'Abertura':m.tipo==='passagem'?'Passagem de turno':m.tipo==='despesa'?'Despesa':'Suprimento'} · ${desc(m)}</small></span>${m.status==='diferenca'?'<span class="cx48-st nao">diferença</span>':m.status==='conferido'?'<span class="cx48-st fechado">conferido</span>':''}</button>`).join('');
       const cfg = C.cfg||{};
       return `<h2 class="secao" style="margin-top:0">Caixa de hoje</h2><div class="op-kpis">${lojas}</div>
         <div class="linha quebra" style="gap:8px;margin:0 0 10px"><button class="btn" onclick="cx48AdmCfg()"><i class="ti ti-shield-lock"></i> Regras do caixa</button>
         <span class="suave" style="align-self:center;font-size:13px">${cfg.so_terminal?'Só no computador da loja':'Em qualquer aparelho'} · ${cfg.bloquear_dinheiro?'dinheiro só com caixa aberto':'dinheiro liberado sempre'} · sangria acima de ${brl(cfg.limite_sangria||0)} · WhatsApp: ${C.whats ? (C.whats.ligado && C.whats.chave && C.whats.numeros ? '✅ ligado' : '⚠️ falta configurar') : '—'}</span></div>
-        <h2 class="secao">Abertura, passagem e suprimento <small>${ym}</small></h2>
+        <h2 class="secao">Abertura, passagem, suprimento e despesas <small>${ym}</small></h2>${(()=>{ const ds = movs.filter(m=>m.tipo==='despesa'); if(!ds.length) return ''; const tot = ds.reduce((a,m)=>a+(Number(m.valor)||0),0), por = {}; ds.forEach(m=>{ const n = CATN[m.categoria]||'Outro'; por[n] = (por[n]||0)+(Number(m.valor)||0); }); return `<div class="op-kpis" style="margin-bottom:10px"><span class="op-kpi"><b style="font-size:13px">🧾 Despesas do mês</b>${brl2(tot)} · ${ds.length} compra(s)</span>${Object.entries(por).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<span class="op-kpi"><b style="font-size:13px">${esc(n)}</b>${brl2(v)}</span>`).join('')}</div>`; })()}
         <div style="margin-bottom:16px">${lista||'<p class="suave">Nada neste mês ainda.</p>'}</div>` + h;
     }catch(e){ console.warn('v48 admCaixa', e); return h; }
   };
@@ -578,7 +603,16 @@ async function cx48AdmCfgSalvar(){
 if(typeof AJ46_GUIA!=='undefined'){
   AJ46_GUIA.splice(3, 0,
     {id:'abrir-caixa', t:'Abrir o caixa da loja', p:'abrir caixa abertura gaveta fundo troco dinheiro bloqueado comecar dia', s:['No computador da loja, vá em Caixa e sangria (ou bata o ponto de entrada).','Toque em "Abrir o caixa", toque no seu nome e digite o seu PIN.','Conte todo o dinheiro da gaveta e digite o valor. Pronto: venda em dinheiro liberada.'], ir:'caixa'},
+    {id:'despesa-caixa', t:'Despesa: comprar algo com o dinheiro do caixa', p:'despesa compra comprar agua parafuso material limpeza retirar dinheiro caixa gasto', s:['Com o caixa aberto, vá em Caixa e sangria › "Despesa (compra)".','Toque no seu nome, digite o PIN e o valor que saiu da gaveta.','Toque no que comprou, escreva o que foi (ex.: 2 galões de água) e, se tiver, tire foto do cupom.'], ir:'caixa'},
     {id:'passagem-caixa', t:'Passagem de turno do caixa', p:'passagem turno troca caixa sair ir embora entregar gaveta', s:['Antes de ir embora, chame quem fica.','No computador da loja: Caixa e sangria › "Passagem de turno".','Quem sai toca no nome e digita o PIN; quem fica faz o mesmo. Contem a gaveta juntas e digitem o valor.'], ir:'caixa'},
     {id:'quem-vendeu', t:'Vender no tablet ou computador da loja (quem vendeu?)', p:'quem vendeu vendedora tablet computador loja trocar conta meta nome', s:['Monte a comanda normalmente.','Em cima da comanda, toque na SUA foto ("Quem vendeu?"). Só aparece quem bateu o ponto hoje.','Finalize. A venda conta na sua meta. Na próxima venda, toque de novo.'], ir:'pdv'},
     {id:'misto', t:'Venda com dois pagamentos (misto)', p:'misto dois pagamentos parte dinheiro parte cartao pix dividir', s:['Escolha "Misto" no pagamento.','Digite quanto foi em uma forma; o que faltar, toque em "Resto em…" e escolha a outra forma.','Quando aparecer "Bateu com o total", finalize.'], ir:'pdv'});
 }
+
+/* v83: estilo dos tipos de despesa */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.cx83-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cx83-cat{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--noite);border:1.5px solid transparent;font-weight:700;font-size:13.5px;text-align:left;transition:transform .2s,border-color .2s,background .2s}
+.cx83-cat span{font-size:20px}.cx83-cat:active{transform:scale(.97)}
+.cx83-cat.on{background:var(--vermelho-claro,rgba(227,16,31,.1));border-color:var(--vermelho);color:var(--vermelho)}
+</style>`);
