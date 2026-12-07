@@ -180,7 +180,7 @@ document.write('<script src="app67.js?v=67b"><\/script>');
 /* v68: bateu o ponto → continua logada: a tela de sucesso volta para o Início do portal em vez de deslogar (menos na saída do dia) (app68.js; sem servidor) */
 document.write('<script src="app68.js?v=68"><\/script>');
 /* v69: entrada nova — QR Code pausado por enquanto (a equipe bate no computador) e tela de entrada mais intuitiva: passo a passo, cartões grandes com o que cada uma vai fazer agora, lojas ao vivo ao lado (app69.js; sem servidor) */
-document.write('<script src="app69.js?v=69"><\/script>');
+document.write('<script src="app69.js?v=69b"><\/script>');
 /* v73: trava no "encerrar o dia" — encerrar cedo (ex.: na hora do almoço) abre uma pergunta com o botão do almoço em destaque; botão de baixo com nome que não confunde; "Encerrou sem querer?" avisa a administração (app73.js; sem servidor) */
 document.write('<script src="app73.js?v=73"><\/script>');
 /* v74: Balanço seguro (A e B) — zerar não contados desmarcado e com confirmação; venda depois da contagem entra na conta ao fechar; revisão completa com Mostrar mais e planilha; contagem às cegas (equipe não vê o saldo do local em contagem) e só com PIN (saiu do link) (app74.js; servidor ESTOQUE.gs v74) */

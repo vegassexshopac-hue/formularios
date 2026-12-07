@@ -7,7 +7,7 @@
      agora (entrada / voltar do almoço…), coluna ao lado com as lojas ao vivo, "Vem aí" e frase do dia.
    Sem servidor (nada no Apps Script). */
 
-const QR_PAUSADO69 = true;
+const QR_PAUSADO69 = false;   // 07/12/2026: Madu liberou de novo o ponto pelo celular (QR Code da loja + selfie)
 if(QR_PAUSADO69 && typeof pcLigado === 'function'){ pcLigado = function pcLigado(){ return false; }; }
 
 const _htmlEntradaV69 = htmlEntrada;
