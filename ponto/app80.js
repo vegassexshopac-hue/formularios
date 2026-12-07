@@ -36,10 +36,20 @@
     if(ev.key==='Escape'){ CNT80.rasc = null; render(); focarBipe(); return; }
     if(ev.key!=='Enter') return; ev.preventDefault();
     const v = String(el.value||'').trim();
-    if(/^\d{6,}$/.test(v)){ CNT80.rasc = null; return cntCodigo(v); }      // o leitor bipou aqui dentro: é produto, não quantidade
-    cnt80Qtd(v);
+    if(!v){ CNT80.rasc = null; render(); focarBipe(); return; }              // Enter sem número: fica como está
+    if(/^\d{1,4}([.,]\d+)?$/.test(v)) return cnt80Qtd(v);
+    CNT80.rasc = null; CNT.q = v;                                              // o leitor bipou aqui dentro: é o próximo produto, não quantidade
+    return cntEnter({key:'Enter', preventDefault(){}});
   };
-  window.cnt80Mudou = function(el){ const v = String(el.value||'').trim(); if(!v || /^\d{6,}$/.test(v)) return; const k = alvo(), u = k>=0 && CNT.ult[k]; if(u && +v !== u.delta) cnt80Qtd(v); };
+  window.cnt80Mudou = function(el){ if(CNT80.pintando || !el.isConnected) return; const v = String(el.value||'').trim(); if(!/^\d{1,4}$/.test(v)) return; const k = alvo(), u = k>=0 && CNT.ult[k]; if(u && +v !== u.delta) cnt80Qtd(v); };
+
+  /* v80b — bipou: o cursor vai direto para a quantidade (número selecionado: digitar substitui o 1). Desfazer não puxa. */
+  const _ler = cntLer;
+  cntLer = function cntLer(pid, delta){
+    const r = _ler(pid, delta);
+    if(!(delta < 0) && !document.getElementById('cam-v') && !document.querySelector('.cam-mira')) setTimeout(()=>{ const el = document.getElementById('cnt80-n'); if(el){ CNT80.rasc = null; el.focus(); el.select(); } }, 60);
+    return r;
+  };
 
   /* atalho no campo de bipar: número curto + Enter = quantidade do último produto */
   const _enter = cntEnter;
@@ -55,7 +65,7 @@
     h = h.replace(/<span class="apagado">\(use 12 para uma caixa fechada com 12\)<\/span>/,
       '<span class="apagado">(já conta antes de bipar)</span>');
     h = h.replace('<div class="est-res" id="cnt-res">',
-      `<div class="cnt80-dica"><i class="ti ti-hand-finger"></i><span>Bipou? Agora diga <b>quantas peças</b> no produto que apareceu abaixo — ou digite o número aqui em cima e aperte <b>Enter</b>.</span></div><div class="est-res" id="cnt-res">`);
+      `<div class="cnt80-dica"><i class="ti ti-hand-finger"></i><span>Bipou? O cursor já vai para a <b>quantidade</b>: digite o número e aperte <b>Enter</b>. Era só 1? É só bipar o próximo.</span></div><div class="est-res" id="cnt-res">`);
     const k = alvo(); if(k<0) return h;
     const u = CNT.ult[k], ini = h.indexOf('<div class="cnt-ult">'); if(ini<0) return h;
     let pos = ini;
@@ -74,9 +84,10 @@
   const _render80 = render;
   render = function(){
     const a = document.activeElement, foco = !!(a && a.id==='cnt80-n');
-    const r = _render80.apply(this, arguments);
+    let r; CNT80.pintando = true; try{ r = _render80.apply(this, arguments); } finally { CNT80.pintando = false; }
     if(foco){ const el = document.getElementById('cnt80-n');
-      if(el && document.activeElement!==el){ CNT80.semSel = true; el.focus(); CNT80.semSel = false; const n = el.value.length; try{ el.setSelectionRange(n, n); }catch(e){} } }
+      if(el && document.activeElement!==el){ CNT80.semSel = true; el.focus(); CNT80.semSel = false;
+        if(CNT80.rasc){ const n = el.value.length; try{ el.setSelectionRange(n, n); }catch(e){} } else el.select(); } }
     return r;
   };
 

@@ -186,9 +186,9 @@ document.write('<script src="app73.js?v=73"><\/script>');
 /* v74: Balanço seguro (A e B) — zerar não contados desmarcado e com confirmação; venda depois da contagem entra na conta ao fechar; revisão completa com Mostrar mais e planilha; contagem às cegas (equipe não vê o saldo do local em contagem) e só com PIN (saiu do link) (app74.js; servidor ESTOQUE.gs v74) */
 document.write('<script src="app74.js?v=74b"><\/script>');
 /* v80: contagem — quantidade DEPOIS de bipar: quadro "Quantas peças?" (− número +) no produto bipado e atalho número + Enter no campo de bipar (app80.js; sem servidor) */
-document.write('<script src="app80.js?v=81"><\/script>');
+document.write('<script src="app80.js?v=81b"><\/script>');
 /* v81: contagem por setor — aba "O que falta" por categoria (o que o sistema diz ter no local, sem quantidade), dona do setor, "0 · não tem" e "Terminei este setor" (app81.js; servidor CONTAGEM81.gs — sem ele usa o catálogo todo) */
-document.write('<script src="app81.js?v=81"><\/script>');
+document.write('<script src="app81.js?v=81b"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
 document.write('<script src="rapido.js?v=rap78c"><\/script>');
 /* v79: ponto pelo celular SEM QR Code — selfie + localização (GPS) dentro da loja; QR some do computador; Regras: liga/desliga, raio e gravar localização da loja (app79.js; servidor PONTOGPS.gs) */
