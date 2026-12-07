@@ -186,5 +186,5 @@ document.write('<script src="app73.js?v=73"><\/script>');
 /* v74: Balanço seguro (A e B) — zerar não contados desmarcado e com confirmação; venda depois da contagem entra na conta ao fechar; revisão completa com Mostrar mais e planilha; contagem às cegas (equipe não vê o saldo do local em contagem) e só com PIN (saiu do link) (app74.js; servidor ESTOQUE.gs v74) */
 document.write('<script src="app74.js?v=74b"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
-document.write('<script src="rapido.js?v=rap1"><\/script>');
+document.write('<script src="rapido.js?v=rap78"><\/script>');
 document.write('<script src="app12.js?v=35"><\/script>');
