@@ -187,4 +187,6 @@ document.write('<script src="app73.js?v=73"><\/script>');
 document.write('<script src="app74.js?v=74b"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
 document.write('<script src="rapido.js?v=rap78c"><\/script>');
+/* v79: ponto pelo celular SEM QR Code — selfie + localização (GPS) dentro da loja; QR some do computador; Regras: liga/desliga, raio e gravar localização da loja (app79.js; servidor PONTOGPS.gs) */
+document.write('<script src="app79.js?v=79"><\/script>');
 document.write('<script src="app12.js?v=35"><\/script>');
