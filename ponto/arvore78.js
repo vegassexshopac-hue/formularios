@@ -3,7 +3,8 @@
    • Neve caindo, estrela cadente, estrela do topo girando e brilhando, pisca-pisca correndo nos galhos, festão dourado
      brilhando, a árvore "respira", presentes no pé que pulam de vez em quando.
    • Cada bolinha balança no fio, com a FOTO da vendedora dentro (foto do cadastro, v39) e um aro na cor dela;
-     sem foto, fica a inicial. Bolinha nova cai do alto, quica e solta brilho. Tocar na bolinha mostra de quem é e o dia.
+     sem foto, fica a inicial. Bolinha nova cai do alto, quica e solta brilho.
+   • v78b: tocar na bolinha abre um balão em cima dela com a foto, o nome e o DIA ("terça-feira, 02/12"); some em 5 s ou no toque.
    • Legenda com a fotinho de cada uma; o número de bolinhas conta na primeira vez que abre.
    • Quem pediu menos movimento no aparelho (prefers-reduced-motion) vê tudo parado.
    Só substitui avArvore() do arvore.js (carregado logo depois dele no rapido.js). Para voltar: tirar a linha do arvore78.js no rapido.js. */
@@ -45,6 +46,13 @@
 @keyframes avConta{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
 .av-leg span{padding:3px 9px 3px 3px;border-radius:99px;background:rgba(255,255,255,.08);animation:cpSobe .45s var(--mola) both}
 .av-leg .lob-av{flex:none}
+.av-balao{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));min-width:190px;max-width:260px;padding:10px 12px;border-radius:16px;background:#fff;color:#1C1416;box-shadow:0 14px 30px -10px rgba(0,0,0,.6);display:flex;gap:10px;align-items:center;animation:avBalao .35s cubic-bezier(.2,1.5,.4,1) both;pointer-events:auto}
+.av-balao:after{content:'';position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:#fff;transform:translateX(-50%) rotate(45deg);border-radius:3px}
+.av-balao.baixo{transform:translate(-50%,24px)}.av-balao.baixo:after{bottom:auto;top:-7px}
+.av-balao .lob-av{flex:none}.av-balao b{display:block;font-size:15px}.av-balao small{display:block;font-size:12.5px;color:#6b5b5e;line-height:1.3}.av-balao .av-bdia{display:block;white-space:nowrap;font-weight:800;color:#E3101F;font-size:14.5px;line-height:1.25;padding:0;border:0;background:none;box-shadow:none}
+.av-b2:focus{outline:none}
+@keyframes avBalao{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+.av-b2.sel .av-bola2{filter:drop-shadow(0 0 8px #FFE08A) brightness(1.15)}
 @media(prefers-reduced-motion:reduce){.av-neve,.av-cadente{display:none}.av-arv,.av-luzinha,.av-festao,.av-raios,.av-estrela,.av-halo,.av-brilho,.av-b2,.av-b2 .av-cai,.av-estouro,.av-presente,.av-cont b.av-conta,.av-leg span{animation:none!important}.av-luzinha{opacity:1}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
@@ -52,7 +60,28 @@
 const AV78_LUZES = ['#E3101F', '#F5B524', '#FFFFFF', '#FF6FA8', '#7FB7FF', '#5BD49B'];
 const av78Foto = p => { try{ const f = typeof fotoDe39 === 'function' ? fotoDe39({ id:p.id, nome:p.nome }) : ''; return f ? (typeof fotoUrl39 === 'function' ? fotoUrl39(f, 120) : f) : ''; }catch(e){ return ''; } };
 const av78Rnd = n => { const x = Math.sin(n * 91.7 + 13.3) * 43758.5453; return x - Math.floor(x); };
-function av78Toque(nome, dia){ try{ toast(`🎄 ${nome} · bateu o valor do dia em ${dia}`); }catch(e){} }
+const AV78_SEM = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+/* tocar na bolinha: balão em cima dela com a foto, o nome e o dia (dia da semana + data) */
+function av78Toque(g, ev){
+  try{
+    ev && ev.stopPropagation();
+    const caixa = g.closest('.av-noite'); if(!caixa) return;
+    const velho = caixa.querySelector('.av-balao'), eraEssa = velho && velho.dataset.id === g.dataset.id;
+    caixa.querySelectorAll('.av-balao').forEach(e=>e.remove()); caixa.querySelectorAll('.av-b2.sel').forEach(e=>e.classList.remove('sel'));
+    if(eraEssa) return;
+    const d = g.dataset.dia, dt = new Date(d + 'T12:00:00'), sem = AV78_SEM[dt.getDay()];
+    const r = g.querySelector('.av-bola2').getBoundingClientRect(), rc = caixa.getBoundingClientRect();
+    const x = Math.min(rc.width - 95, Math.max(95, r.left + r.width/2 - rc.left)), topo = r.top - rc.top, baixo = topo < 110;
+    const b = document.createElement('div'); b.className = 'av-balao' + (baixo ? ' baixo' : ''); b.dataset.id = g.dataset.id;
+    b.style.left = x + 'px'; b.style.top = (baixo ? r.bottom - rc.top : topo) + 'px';
+    const pid = g.dataset.pid, nome = g.dataset.nome;
+    b.innerHTML = (typeof avatar === 'function' ? avatar({id:pid, nome, cor:g.dataset.cor}, '', 42) : '') +
+      `<div><b>${esc(nome)}</b><span class="av-bdia">${sem.charAt(0).toUpperCase()+sem.slice(1)}, ${cpDia(d)}</span><small>Bateu o valor do dia 🎄</small></div>`;
+    b.onclick = () => { b.remove(); g.classList.remove('sel'); };
+    caixa.appendChild(b); g.classList.add('sel');
+    clearTimeout(AVM.balao); AVM.balao = setTimeout(()=>{ b.remove(); g.classList.remove('sel'); }, 5000);
+  }catch(e){}
+}
 
 avArvore = function(a){
   const eqp = (a.equipe||[]).map((p,i)=>({...p, cor:avCor(p,i), foto:av78Foto(p)}));
@@ -85,7 +114,7 @@ avArvore = function(a){
       ? `<clipPath id="${clip}"><circle cx="${x}" cy="${y}" r="${R-2.4}"/></clipPath><circle cx="${x}" cy="${y}" r="${R-2.4}" fill="${b.p.cor}"/><image href="${esc(b.p.foto)}" x="${x-R}" y="${y-R}" width="${2*R}" height="${2*R}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clip})"/>`
       : `<circle cx="${x}" cy="${y}" r="${R-2.4}" fill="${b.p.cor}"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12" font-weight="900" fill="${avTinta(b.p.cor)}">${esc(String(b.p.nome||'?').charAt(0))}</text>`;
     s += `<g class="av-b2" tabindex="0" role="button" aria-label="${nome} · ${dia}" style="transform-origin:${x}px ${topo}px;--d:${(2.6+av78Rnd(i+7)*1.4).toFixed(2)}s;--atraso:-${(av78Rnd(i+3)*3).toFixed(2)}s"
-        onclick="av78Toque('${nome.replace(/'/g,'')}','${dia}')" onkeydown="if(event.key==='Enter')this.onclick()"><title>${nome} · ${dia}</title>
+        data-id="${esc(b.id)}" data-pid="${esc(b.p.id)}" data-nome="${nome}" data-cor="${esc(b.p.cor)}" data-dia="${esc(b.d)}" onclick="av78Toque(this,event)" onkeydown="if(event.key==='Enter')av78Toque(this,event)"><title>${nome} · ${dia}</title>
       <g class="${novo?'av-cai':''}"><line x1="${x}" y1="${topo}" x2="${x}" y2="${y-R+1}" stroke="#C9A227" stroke-width="1.2"/><rect x="${x-3.5}" y="${y-R-4}" width="7" height="5" rx="1.2" fill="#C9A227"/>
       <g class="av-bola2"><circle cx="${x}" cy="${y}" r="${R}" fill="${b.p.cor}" stroke="rgba(0,0,0,.35)"/>${miolo}<circle cx="${x}" cy="${y}" r="${R-2.4}" fill="url(#av-brilho-bola)" pointer-events="none"/></g>
       ${novo?`<circle class="av-estouro" cx="${x}" cy="${y}" r="${R}"/>`:''}</g></g>`;
