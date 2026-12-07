@@ -12,7 +12,7 @@
   if(typeof estContar !== 'function') return;
   const MAX = 9999;
   window.CNT80 = {rasc:null};                          // rascunho do número enquanto digita (a tela recarrega sozinha a cada envio)
-  const alvo = () => { if(!CNT) return -1; const k = CNT.ult.findIndex(u=>!u.desfeita); return k>=0 && k<3 ? k : -1; };
+  const alvo = () => { if(!CNT) return -1; const k = CNT.ult.findIndex(u=>!u.desfeita && !u.zero); return k>=0 && k<3 ? k : -1; };
   const focarBipe = () => setTimeout(()=>{ const el = document.getElementById('cnt-q'); if(el) el.focus(); }, 30);
 
   window.cnt80Qtd = function(v){
