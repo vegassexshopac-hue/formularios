@@ -7,7 +7,7 @@
    • Produto do portal que não está ligado ao site entra no site — TODOS (não só os cadastrados depois de ligar), menos: tirado do catálogo,
      sem preço, nome com menos de 3 letras, e os que vieram do site (origem nuvemshop/importado).
    • Antes de criar, procura no site inteiro (não duplica): mesmo código de barras ou SKU → mesmo nome (1 variação) → variação certa
-     ("Body Renda · M" = produto "Body Renda", variação M) → nome parecido com o MESMO preço (≥ 75% das palavras, só 1 candidato).
+     ("Body Renda · M" = produto "Body Renda", variação M) → nome parecido com o MESMO preço (TODAS as palavras do portal no nome do site, aceitando 1 letra de diferença; só 1 candidato).
      Achou → só liga (aí nome/preço/categoria/fotos do portal passam a valer no site). Se o produto do site já é de outro produto do portal,
      não cria outro: fica no erro "repetido no portal?" para conferir.
    • Corrige a série do código automático (v85): só conta códigos de até 5 dígitos (antes um código de barras de 6 dígitos que veio do
@@ -17,9 +17,21 @@
 
 var S88_DESL = 'S88_DESLIGADO_A_MAO';
 var _s88Site = null;   // site inteiro, lido 1× por execução
-function s88Site_() { if (!_s88Site) _s88Site = nscSiteTodo_(); return _s88Site; }
+function s88Descartados_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('S88_DESCARTADOS') || '[]'); } catch (e) { return []; } }
+function s88Site_() {
+  if (!_s88Site) { _s88Site = nscSiteTodo_(); s88Descartados_().forEach(function (id) { delete _s88Site[String(id)]; }); }
+  return _s88Site;
+}
 var S88_STOP = { de: 1, da: 1, do: 1, das: 1, dos: 1, com: 1, para: 1, e: 1, em: 1, a: 1, o: 1, sem: 1, kit: 1, cm: 1, ml: 1, x: 1 };
 function s88Tokens_(s) { return norm_(String(s || '')).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1 && !S88_STOP[w]; }); }
+/* palavra igual ou com 1 letra de diferença ("mouse" × "mousse", "preto" × "preta") — nunca "preta" × "vermelha" */
+function s88Perto_(a, b) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  var i = 0, j = 0, dif = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++dif > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return dif + (a.length - i) + (b.length - j) <= 1;
+}
 function s88Vals_(v) { return (v.values || []).map(function (x) { return nsTexto_(x); }).filter(String).join(' / '); }
 
 /* ───────── ligar sozinho ───────── */
@@ -58,29 +70,43 @@ nscAchaNoSite_ = function (p) {
   nsVinculos_().forEach(function (x) { if (x.ns_variante_id) ligados[String(x.ns_variante_id)] = x.produto_id; });
   var cod = String(p.codigo || '').trim(), sku = String(p.sku || '').trim(), nome = String(p.nome || '').trim(), base = nscBase_(nome);
   var suf = nome.length > base.length ? nome.slice(base.length).replace(/^\s*·\s*/, '').trim() : '', preco = nscNum_(p.preco);
-  var cand = [], multi = [];
+  var cand = [];
   Object.keys(site).forEach(function (id) {
     var S = site[id], vs = S.variants || [], nm = nsTexto_(S.name);
     vs.forEach(function (v) {
       if ((cod && String(v.barcode || '').trim() === cod) || (sku && String(v.sku || '').trim() === sku)) cand.push({ S: S, v: v, n: 1 });
     });
     if (vs.length === 1 && norm_(nm) === norm_(nome)) cand.push({ S: S, v: vs[0], n: 2 });
-    if (vs.length > 1 && norm_(nm) === norm_(nome)) multi.push(S);   // mesmo nome, mas no site tem cores/tamanhos
+
     if (suf && norm_(nm) === norm_(base)) vs.forEach(function (v) { if (norm_(s88Vals_(v)) === norm_(suf)) cand.push({ S: S, v: v, n: 2 }); });
   });
-  if (!cand.length && multi.length) {   // "Calcinha Borboleta" no portal × "Calcinha Borboleta" (Branco/Preto/Vermelho) no site: nunca cria outro
-    var livresM = []; multi.forEach(function (S) { (S.variants || []).forEach(function (v) { if (!ligados[String(v.id)]) livresM.push({ S: S, v: v }); }); });
-    if (livresM.length === 1) return livresM[0];
-    throw new Error('no site "' + nsTexto_(multi[0].name) + '" tem variações (' + (multi[0].variants || []).map(s88Vals_).join(', ') + ') — pôr a cor/tamanho no nome do portal (ex.: "' + nome + ' · Preto")');
+  if (!cand.length) {   // FAMÍLIA: no site o produto tem cores/tamanhos ("Calcinha Bia" Azul/Preto…) e no portal está "Calcinha Bia · 178", "Calcinha madu - amarela" ou só "Calcinha Borboleta"
+    var partes = nome.split(/\s+[·\-–]\s+/), cabeca = partes[0], fam = [];
+    Object.keys(site).forEach(function (id) {
+      var S = site[id], vs = S.variants || [];
+      if (!(vs.length > 1 || vs.some(function (v) { return s88Vals_(v); }))) return;
+      var nn = norm_(nsTexto_(S.name));
+      if (nn === norm_(nome) || nn === norm_(cabeca) || norm_(nome).indexOf(nn + ' ') === 0) fam.push(S);
+    });
+    if (fam.length) {
+      var resto = norm_(nome.slice(Math.min.apply(null, fam.map(function (S) { var n = nsTexto_(S.name); return norm_(nome).indexOf(norm_(n)) === 0 ? n.length : cabeca.length; }))));
+      var tr = s88Tokens_(resto).filter(function (w) { return !/^\d+$/.test(w); });
+      var livresF = []; fam.forEach(function (S) { (S.variants || []).forEach(function (v) { if (!ligados[String(v.id)]) livresF.push({ S: S, v: v }); }); });
+      var casa = function (v) { var tv = s88Tokens_(s88Vals_(v)); return tv.length && tv.every(function (a) { return tr.some(function (b) { return a === b || (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5)); }); }); };
+      if (tr.length) { var porCor = livresF.filter(function (c) { return casa(c.v); }); if (porCor.length === 1) return porCor[0]; }
+      else if (livresF.length === 1) return livresF[0];
+      var S0 = fam[0];
+      throw new Error('no site "' + nsTexto_(S0.name) + '" tem cores/tamanhos (' + (S0.variants || []).map(s88Vals_).join(', ') + ') — pôr a cor/tamanho no nome do portal (ex.: "' + nsTexto_(S0.name) + ' · ' + (s88Vals_((S0.variants || [])[0] || {}) || 'Preto') + '")');
+    }
   }
   if (!cand.length && preco > 0) {   // nome parecido + mesmo preço (ex.: "Mouse Efervescente…" × "Fizz & Freeze Mousse Efervescente…")
     var tp = s88Tokens_(nome), par = [];
-    if (tp.length >= 3) Object.keys(site).forEach(function (id) {
+    if (tp.length >= 4) Object.keys(site).forEach(function (id) {
       var S = site[id];
       (S.variants || []).forEach(function (v) {
         if (Math.abs(nscNum_(v.price) - preco) > 0.009) return;
-        var ts = s88Tokens_(nsTexto_(S.name) + ' ' + s88Vals_(v)), hit = tp.filter(function (w) { return ts.indexOf(w) >= 0; }).length;
-        if (hit / tp.length >= 0.75) par.push({ S: S, v: v, n: 3, h: hit / tp.length });
+        var ts = s88Tokens_(nsTexto_(S.name) + ' ' + s88Vals_(v));
+        if (tp.every(function (w) { return ts.some(function (x) { return s88Perto_(w, x); }); })) par.push({ S: S, v: v, n: 3 });
       });
     });
     var livres = par.filter(function (c) { return !ligados[String(c.v.id)]; });
@@ -90,6 +116,15 @@ nscAchaNoSite_ = function (p) {
   for (var i = 0; i < cand.length; i++) if (!ligados[String(cand[i].v.id)]) return { S: cand[i].S, v: cand[i].v };
   if (cand.length) throw new Error('já está no site ligado a outro produto do portal ("' + nsTexto_(cand[0].S.name) + '") — produto repetido no portal?');
   return null;
+};
+/* nome no site de produto com cores/tamanhos: só a família ("Calcinha Madu"), nunca a cor do portal ("Calcinha madu - amarela");
+   se só muda maiúscula/acento, deixa como está no site */
+nscNomeD_ = function (D, E) {
+  if (!D.n) return null;
+  if (!(D.multi || (E && E.sx))) return D.n;
+  var fam = String(D.n).split(/\s+[·\-–]\s+/)[0].trim();
+  if (E && E.n && norm_(fam) === norm_(E.n)) return E.n;
+  return fam;
 };
 /* o que acabou de ser criado entra na lista do site (não cria 2× o mesmo na mesma rodada) */
 var _s88Criar = nscCriar_;
@@ -150,4 +185,21 @@ if (typeof est85Proximo_ === 'function') {
     while (usados[String(n)]) n++;
     return n;
   };
+}
+
+/* ───────── desfazer repetidos que a 1ª rodada criou (09/12 15:43) ─────────
+   Esconde no site, tira a ligação e a linha da SincSite, e o produto fica fora das buscas (Propriedade S88_DESCARTADOS).
+   Os produtos do portal voltam para "fora do site" e passam pela regra da família na próxima rodada. */
+var S88_REPETIDOS = ['386837655', '386837666', '386837811', '386837835', '386837851', '386837895', '386837904', '386837919', '386837940'];
+function site88DesfazerRepetidos() {
+  var ids = S88_REPETIDOS.slice(), feitos = [];
+  comTrava_(function () {
+    nsVinculosGravar_(nsVinculos_().filter(function (v) { return ids.indexOf(String(v.ns_produto_id)) < 0; }));
+    var L = nscLinhas_(); Object.keys(L).forEach(function (k) { if (ids.indexOf(String(L[k].ns_produto_id)) >= 0 || ids.indexOf(k) >= 0) delete L[k]; }); nscGravarLinhas_(L);
+    var d = s88Descartados_(); ids.forEach(function (id) { if (d.indexOf(id) < 0) d.push(id); }); PropertiesService.getScriptProperties().setProperty('S88_DESCARTADOS', JSON.stringify(d));
+  });
+  ids.forEach(function (id) { try { nsApi_('put', '/products/' + id, { published: false }); feitos.push(id); } catch (e) { Logger.log(id + ': ' + e); } nscDorme_(); });
+  log_('Sistema', 'site: repetidos escondidos (v88c)', feitos.join(', '));
+  Logger.log('escondidos: ' + feitos.length + ' · ' + feitos.join(', '));
+  return feitos;
 }
