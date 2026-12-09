@@ -12,13 +12,13 @@
    Para tirar: remover a linha do app84 no app9.js. */
 (function(){
   if(typeof estContar !== 'function' || !window.CF81) return;
-  window.CF84 = {id:null, lista:null, carregando:false, velho:false, t:0, sig:'', q:'', cat:'', quem:'', sit:'', ord:'recente', mais:0, loc:{}, vistos:{}};
+  window.CF84 = {id:null, lista:null, carregando:false, velho:false, t:0, sig:'', q:'', cat:'', quem:'', sit:'', ord:'ordem', mais:0, loc:{}, vistos:{}, ir:null};
   const PAG = 50;
   const meuNome = () => S.adm ? 'Administração' : (S.sess?.dados?.colaboradora?.nome || 'Você');
   const pn = n => typeof primeiroNome==='function' ? primeiroNome(n||'') : String(n||'').split(' ')[0];
   const dois = n => String(n).padStart(2,'0');
   const agoraIso = () => { const d = new Date(); return `${d.getFullYear()}-${dois(d.getMonth()+1)}-${dois(d.getDate())} ${dois(d.getHours())}:${dois(d.getMinutes())}:${dois(d.getSeconds())}`; };
-  const garantir = () => { if(CNT && CF84.id !== CNT.id) Object.assign(CF84, {id:CNT.id, lista:null, velho:false, t:0, sig:'', q:'', cat:'', quem:'', sit:'', ord:'recente', mais:0, loc:{}, vistos:{}}); };
+  const garantir = () => { if(CNT && CF84.id !== CNT.id) Object.assign(CF84, {id:CNT.id, lista:null, velho:false, t:0, sig:'', q:'', cat:'', quem:'', sit:'', ord:'ordem', mais:0, loc:{}, vistos:{}, ir:null}); };
   function rel(s){
     if(!s) return '—';
     const d = new Date(String(s).replace(' ', 'T')); if(isNaN(d)) return esc(s);
@@ -49,9 +49,9 @@
       const p = estProd(pid) || {id:pid, nome:'Produto removido do catálogo ('+pid+')', categoria:''};
       const s = CF84.lista && CF84.lista[pid] || null, pessoas = Object.assign({}, s ? s.pessoas : {});
       if(pend[pid]) pessoas[eu] = Math.round(((pessoas[eu]||0) + pend[pid])*1000)/1000;
-      let ultima = s ? s.ultima : '', ultimo = s ? s.ultimo_por : '';
+      let ultima = s ? s.ultima : '', ultimo = s ? s.ultimo_por : '', primeira = s && s.primeira || CF84.loc[pid] || '';
       if(CF84.loc[pid] && CF84.loc[pid] > (ultima||'')){ ultima = CF84.loc[pid]; ultimo = eu; }
-      return {p, total: Math.round(tot[pid]*1000)/1000, pessoas, ultima, ultimo, leituras: (()=>{ const nf = CNT.fila.filter(l=>l.produto_id===pid).length; return s ? s.leituras + nf : (CF84.lista ? nf || null : null); })(), ajustes: s ? s.ajustes : 0, cat: String(p.categoria||'').trim() || 'Sem categoria'};
+      return {p, total: Math.round(tot[pid]*1000)/1000, pessoas, ultima, ultimo, primeira, leituras: (()=>{ const nf = CNT.fila.filter(l=>l.produto_id===pid).length; return s ? s.leituras + nf : (CF84.lista ? nf || null : null); })(), ajustes: s ? s.ajustes : 0, cat: String(p.categoria||'').trim() || 'Sem categoria'};
     });
   }
   function filtrar(L){
@@ -65,20 +65,30 @@
       if(CF84.sit==='ajuste' && !(r.ajustes>0 || Object.values(r.pessoas).some(v=>v<0))) return false;
       return true; });
     const nome = (a,b)=>a.p.nome.localeCompare(b.p.nome);
-    const o = {recente:(a,b)=>String(b.ultima).localeCompare(String(a.ultima))||nome(a,b), antigo:(a,b)=>String(a.ultima||'9').localeCompare(String(b.ultima||'9'))||nome(a,b),
+    const o = {ordem:(a,b)=>String(a.primeira||'9').localeCompare(String(b.primeira||'9'))||nome(a,b), recente:(a,b)=>String(b.ultima).localeCompare(String(a.ultima))||nome(a,b), antigo:(a,b)=>String(a.ultima||'9').localeCompare(String(b.ultima||'9'))||nome(a,b),
                nome, mais:(a,b)=>b.total-a.total||nome(a,b), menos:(a,b)=>a.total-b.total||nome(a,b)}[CF84.ord] || nome;
     return R.sort(o);
   }
   const chipsPessoas = ps => { let k = Object.keys(ps).filter(n=>ps[n]!==0); if(!k.length) k = Object.keys(ps); return k.length ? k.sort((a,b)=>ps[b]-ps[a]).map(n=>`<span class="cf84-pes ${n===meuNome()?'eu':''}">${esc(pn(n))} <b>${estFmt(ps[n])}</b></span>`).join('') : '<span class="suave">—</span>'; };
+  /* posição de cada produto na ordem do bipe (1º → último), contando todos (sem filtro) */
+  function posicoes(L){ const o = {}; L.slice().sort((a,b)=>String(a.primeira||'9').localeCompare(String(b.primeira||'9'))||a.p.nome.localeCompare(b.p.nome)).forEach((r,i)=>{ o[r.p.id] = i+1; }); return o; }
+  function ultimoBipado(L){ let u = null; L.forEach(r=>{ if(r.ultima && (!u || String(r.ultima) > String(u.ultima))) u = r; }); return u; }
+  window.cf84IrUltimo = function(){
+    const L = linhas(), u = ultimoBipado(L); if(!u) return;
+    Object.assign(CF84, {q:'', cat:'', quem:'', sit:''});
+    const R = filtrar(L), i = R.findIndex(r=>r.p.id===u.p.id); CF84.mais = Math.max(0, Math.ceil((i+1 - PAG)/PAG)*PAG);
+    render(); setTimeout(()=>{ const el = document.getElementById('cf84-l-'+u.p.id); if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('pisca'); setTimeout(()=>el.classList.remove('pisca'), 2400); } }, 60);
+  };
   function corpo(){
     const L = linhas(), R = filtrar(L), n = PAG + CF84.mais, pecas = R.reduce((s,r)=>s+Math.max(0,r.total),0);
-    const filtrado = R.length !== L.length;
-    let h = `<div class="cf84-conta"><b>${R.length}</b> ${R.length===1?'produto':'produtos'} · <b>${estFmt(pecas)}</b> peças${filtrado?` <span class="suave">(de ${L.length})</span> <button class="cf84-limpa" onclick="cf84Limpar()">✕ limpar filtros</button>`:''}</div>`;
+    const filtrado = R.length !== L.length, pos = posicoes(L), ult = ultimoBipado(L);
+    let h = ult ? `<div class="cf84-parou"><span class="pin">📍</span><div class="cresce"><small>Você parou aqui · último bipado ${rel(ult.ultima)}${ult.ultimo?` por ${esc(pn(ult.ultimo))}`:''}</small><b>#${pos[ult.p.id]||''} ${esc(ult.p.nome)}</b></div><button class="cf84-b" onclick="cf84IrUltimo()"><i class="ti ti-arrow-down"></i> Ver na lista</button></div>` : '';
+    h += `<div class="cf84-conta"><b>${R.length}</b> ${R.length===1?'produto':'produtos'} · <b>${estFmt(pecas)}</b> peças${filtrado?` <span class="suave">(de ${L.length})</span> <button class="cf84-limpa" onclick="cf84Limpar()">✕ limpar filtros</button>`:''}</div>`;
     if(!R.length) return h + `<div class="cf84-vazio">${L.length ? 'Nenhum produto contado com esses filtros.' : 'Nada contado ainda. Bipe o primeiro produto!'}</div>`;
     h += `<div class="cf84-tab"><div class="cf84-cab"><span>Produto</span><span>Contado</span><span>Quem contou</span><span>Última leitura</span><span></span></div>`;
     h += R.slice(0, n).map(r=>{ const ed = window.CF82 && CF82.edit===r.p.id;
-      return `<div class="cf84-lin ${ed?'ed':''}">
-        <div class="cf84-prod">${pIco(r.p,44)}<div class="cresce"><b>${esc(r.p.nome)}</b><small>${esc(r.p.codigo||r.p.sku||'sem código')}</small><span class="cf84-cat">${esc(r.cat)}</span></div></div>
+      return `<div class="cf84-lin ${ed?'ed':''} ${ult && ult.p.id===r.p.id?'ult':''}" id="cf84-l-${esc(r.p.id)}">
+        <div class="cf84-prod">${CF84.ord==='ordem' && pos[r.p.id] ? `<span class="cf84-pos">#${pos[r.p.id]}</span>` : ''}${pIco(r.p,44)}<div class="cresce"><b>${esc(r.p.nome)}</b><small>${esc(r.p.codigo||r.p.sku||'sem código')}</small><span class="cf84-cat">${esc(r.cat)}</span></div></div>
         <div class="cf84-tot" data-r="Contado">${r.total>0?`<b>${estFmt(r.total)}</b>`:'<span class="cf84-zero">0 · não tem</span>'}</div>
         <div class="cf84-quem" data-r="Quem contou">${chipsPessoas(r.pessoas)}</div>
         <div class="cf84-qdo" data-r="Última leitura">${rel(r.ultima)}${r.ultimo?`<small>por ${esc(pn(r.ultimo))}</small>`:''}${r.leituras?`<small>${r.leituras} leitura${r.leituras>1?'s':''}${r.ajustes?` · ${r.ajustes} correção${r.ajustes>1?'ões':''}`:''}</small>`:''}</div>
@@ -100,7 +110,7 @@
       <div class="cf84-filtros">
         <label><span>Categoria</span><select onchange="CF84.cat=this.value;CF84.mais=0;cf84Pintar()">${opt('', 'Todas', CF84.cat)}${cats.map(c=>opt(c, c, CF84.cat)).join('')}</select></label>
         ${quem.length && !CF84.velho ? `<label><span>Quem contou</span><select onchange="CF84.quem=this.value;CF84.mais=0;cf84Pintar()">${opt('', 'Todas', CF84.quem)}${quem.map(n=>opt(n, n, CF84.quem)).join('')}</select></label>` : ''}
-        <label><span>Ordenar</span><select onchange="CF84.ord=this.value;cf84Pintar()">${[['recente','Mais recente'],['antigo','Mais antigo'],['nome','Nome A–Z'],['mais','Mais peças'],['menos','Menos peças']].map(([v,t])=>opt(v, t, CF84.ord)).join('')}</select></label>
+        <label><span>Ordenar</span><select onchange="CF84.ord=this.value;cf84Pintar()">${[['ordem','Ordem do bipe (1º → último)'],['recente','Último bipado primeiro'],['antigo','Bipado há mais tempo'],['nome','Nome A–Z'],['mais','Mais peças'],['menos','Menos peças']].map(([v,t])=>opt(v, t, CF84.ord)).join('')}</select></label>
         <div class="cf84-sit">${sit.map(([v,t])=>`<button class="${CF84.sit===v?'on':''}" onclick="CF84.sit='${v}';CF84.mais=0;render()">${t}</button>`).join('')}</div>
       </div>
       <div id="cf84-corpo">${corpo()}</div>
@@ -139,7 +149,10 @@
       if(!CF84.carregando && (sig!==CF84.sig || Date.now()-CF84.t > 20000)){ CF84.sig = sig; setTimeout(cf84Carregar, 0); }
     } else if(modo!=='falta' && N){
       const fim = h.lastIndexOf('</div>');
-      h = h.slice(0, fim) + `<button class="cf84-atalho" onclick="cf84Abrir()"><i class="ti ti-checks"></i><span><b>${N} produto${N>1?'s':''} já contado${N>1?'s':''}</b> nesta contagem — buscar, filtrar e corrigir</span><i class="ti ti-chevron-right"></i></button>` + h.slice(fim);
+      const u = ultimoBipado(linhas()), semLocal = !todas.some(x=>!x.desfeita);
+      if(semLocal && !CF84.lista && !CF84.carregando && !CF84.t) setTimeout(cf84Carregar, 0);
+      const parou = semLocal && u ? `<button class="cf84-atalho parou" onclick="cf84Abrir();setTimeout(cf84IrUltimo,80)"><span class="pin">📍</span><span><small>Você parou aqui · ${rel(u.ultima)}${u.ultimo?` por ${esc(pn(u.ultimo))}`:''}</small><b>${esc(u.p.nome)}</b></span><i class="ti ti-chevron-right"></i></button>` : '';
+      h = h.slice(0, fim) + parou + `<button class="cf84-atalho" onclick="cf84Abrir()"><i class="ti ti-checks"></i><span><b>${N} produto${N>1?'s':''} já contado${N>1?'s':''}</b> nesta contagem — na ordem do bipe, buscar, filtrar e corrigir</span><i class="ti ti-chevron-right"></i></button>` + h.slice(fim);
     }
     return h;
   };
@@ -174,6 +187,15 @@
 .cf84-quem{display:flex;flex-wrap:wrap;gap:4px} .cf84-pes{font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(127,183,255,.18);white-space:nowrap} .cf84-pes.eu{background:rgba(245,181,36,.22)}
 .cf84-qdo{font-size:13px;font-weight:700} .cf84-qdo small{display:block;font-weight:500;opacity:.6;font-size:11.5px}
 .cf84-ac{display:flex;justify-content:flex-end} .cf84-lin.ed .cf84-ac{grid-column:1/-1;justify-content:flex-end}
+.cf84-parou{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--dourado,#F5B524);background:rgba(245,181,36,.1)}
+.cf84-parou .pin,.cf84-atalho .pin{font-size:22px;animation:cf84Pin 1.8s ease-in-out infinite} .cf84-parou small,.cf84-atalho.parou small{display:block;font-size:12px;opacity:.75} .cf84-parou b{font-size:14.5px}
+@keyframes cf84Pin{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.cf84-atalho.parou{border-color:var(--dourado,#F5B524);background:rgba(245,181,36,.1)} .cf84-atalho.parou b{display:block}
+.cf84-pos{flex:none;min-width:34px;font-size:12.5px;font-weight:900;opacity:.55;font-variant-numeric:tabular-nums}
+.cf84-lin.ult{background:rgba(245,181,36,.1);box-shadow:inset 4px 0 0 var(--dourado,#F5B524)}
+.cf84-lin.pisca{animation:cf84Pisca 1.2s ease-in-out 2}
+@keyframes cf84Pisca{0%,100%{background:rgba(245,181,36,.1)}50%{background:rgba(245,181,36,.45)}}
+@media (prefers-reduced-motion: reduce){.cf84-parou .pin,.cf84-atalho .pin,.cf84-lin.pisca{animation:none}}
 .cf84-vazio{text-align:center;padding:22px;opacity:.7}
 .cf84-atalho{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(43,182,115,.45);background:rgba(91,212,155,.1);font:inherit;font-size:14px;color:inherit;cursor:pointer;text-align:left;transition:transform .12s}
 .cf84-atalho:hover{transform:translateY(-1px)} .cf84-atalho:active{transform:scale(.98)} .cf84-atalho>i:first-child{font-size:20px;color:var(--ok,#2BB673)} .cf84-atalho>i:last-child{margin-left:auto}
