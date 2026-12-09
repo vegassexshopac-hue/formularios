@@ -219,3 +219,6 @@ function site88DesfazerRepetidos() {
   Logger.log('escondidos: ' + feitos.length + ' · ' + feitos.join(', '));
   return feitos;
 }
+
+/* 09/12 16:10 — pausa SÓ os nomes (portal → site) enquanto decidimos o melhor nome de cada um; preço/estoque/novos continuam */
+function site88PausarNomes() { var c = nscCfg_(); c.nome = false; nscCfgGravar_(c); log_('Sistema', 'site: nomes pausados (v88e)', 'preço/estoque/novos continuam'); Logger.log(JSON.stringify({ ligado: c.ligado, nome: c.nome, preco: c.preco, novos: c.novos })); }
