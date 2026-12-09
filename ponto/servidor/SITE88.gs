@@ -58,15 +58,21 @@ nscAchaNoSite_ = function (p) {
   nsVinculos_().forEach(function (x) { if (x.ns_variante_id) ligados[String(x.ns_variante_id)] = x.produto_id; });
   var cod = String(p.codigo || '').trim(), sku = String(p.sku || '').trim(), nome = String(p.nome || '').trim(), base = nscBase_(nome);
   var suf = nome.length > base.length ? nome.slice(base.length).replace(/^\s*·\s*/, '').trim() : '', preco = nscNum_(p.preco);
-  var cand = [];
+  var cand = [], multi = [];
   Object.keys(site).forEach(function (id) {
     var S = site[id], vs = S.variants || [], nm = nsTexto_(S.name);
     vs.forEach(function (v) {
       if ((cod && String(v.barcode || '').trim() === cod) || (sku && String(v.sku || '').trim() === sku)) cand.push({ S: S, v: v, n: 1 });
     });
     if (vs.length === 1 && norm_(nm) === norm_(nome)) cand.push({ S: S, v: vs[0], n: 2 });
+    if (vs.length > 1 && norm_(nm) === norm_(nome)) multi.push(S);   // mesmo nome, mas no site tem cores/tamanhos
     if (suf && norm_(nm) === norm_(base)) vs.forEach(function (v) { if (norm_(s88Vals_(v)) === norm_(suf)) cand.push({ S: S, v: v, n: 2 }); });
   });
+  if (!cand.length && multi.length) {   // "Calcinha Borboleta" no portal × "Calcinha Borboleta" (Branco/Preto/Vermelho) no site: nunca cria outro
+    var livresM = []; multi.forEach(function (S) { (S.variants || []).forEach(function (v) { if (!ligados[String(v.id)]) livresM.push({ S: S, v: v }); }); });
+    if (livresM.length === 1) return livresM[0];
+    throw new Error('no site "' + nsTexto_(multi[0].name) + '" tem variações (' + (multi[0].variants || []).map(s88Vals_).join(', ') + ') — pôr a cor/tamanho no nome do portal (ex.: "' + nome + ' · Preto")');
+  }
   if (!cand.length && preco > 0) {   // nome parecido + mesmo preço (ex.: "Mouse Efervescente…" × "Fizz & Freeze Mousse Efervescente…")
     var tp = s88Tokens_(nome), par = [];
     if (tp.length >= 3) Object.keys(site).forEach(function (id) {
