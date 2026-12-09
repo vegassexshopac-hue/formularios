@@ -58,10 +58,26 @@ if (typeof ADMIN === 'object' && ADMIN && typeof ADMIN.admNuvemshop === 'functio
 nscCandidatosNovos_ = function (prods, vinc, cfg) {
   if (!cfg.novos) return [];
   var ligados = {}; vinc.forEach(function (v) { if (v.ns_variante_id) ligados[v.produto_id] = 1; });
-  return prods.filter(function (p) {
+  var lista = prods.filter(function (p) {
     return !ligados[p.id] && p.ativo !== 'NÃO' && ['nuvemshop', 'importado'].indexOf(p.origem) < 0 && nscNum_(p.preco) > 0 &&
            String(p.nome || '').trim().length >= 3;
   });
+  // v88d (09/12): ANTIGOS (origem "colado", do sistema anterior) NÃO são criados no site — nomes bagunçados ("… · 457", "- preto plus").
+  // Só entram se JÁ existem no site (aí só liga: nome/preço/estoque passam a seguir o portal). Criar os antigos: esperando a Madu decidir.
+  if (!_s88Rodando) return lista.filter(function (p) { return p.origem !== 'colado'; });
+  var vincOrig = nsVinculos_, cacheV = null;
+  nsVinculos_ = function () { return cacheV || (cacheV = vincOrig()); };
+  try {
+    return lista.filter(function (p) {
+      if (p.origem !== 'colado') return true;
+      try { return !!nscAchaNoSite_(p); } catch (e) { return false; }
+    });
+  } finally { nsVinculos_ = vincOrig; }
+};
+var _s88Rodando = false, _s88Rodar = nscRodar_;
+nscRodar_ = function () {
+  _s88Rodando = true;
+  try { return _s88Rodar.apply(this, arguments); } finally { _s88Rodando = false; }
 };
 
 /* ───────── procurar no site inteiro antes de criar ───────── */
