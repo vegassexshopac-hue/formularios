@@ -7,7 +7,8 @@
    Arquivo novo: último arquivo do Apps Script (depois do SITE88). */
 
 var N89_ABA = 'NomesSite';
-var N89_CAB = ['produto_id', 'origem', 'codigo', 'nome_portal', 'nome_site', 'endereco_site', 'variacao', 'sugerido', 'regra', 'ns_produto_id', 'nome_antes', 'aplicado_em'];
+var N89_BACKUP = '1ovFvXuLt_l67UfRlbD_x9wkxpe9rZQwP5Pa6-ZVFmM8';   // cópia da planilha das 15:42 de 09/12 (antes de o portal mandar nomes): SincSite.enviado.n = nome original do site
+var N89_CAB = ['produto_id', 'origem', 'codigo', 'nome_portal', 'nome_site', 'nome_site_original', 'endereco_site', 'variacao', 'sugerido', 'regra', 'ns_produto_id', 'nome_antes', 'aplicado_em'];
 
 function n89Slug_(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -43,15 +44,20 @@ function site89Comparar() {
     l.forEach(function (S) { site[String(S.id)] = S; });
     if (l.length < 200) break; pag++;
   }
+  var orig = {};
+  try {
+    var bk = SpreadsheetApp.openById(N89_BACKUP).getSheetByName('SincSite').getDataRange().getDisplayValues(), bc = bk.shift();
+    var iId = bc.indexOf('ns_produto_id'), iE = bc.indexOf('enviado');
+    bk.forEach(function (l) { try { var E = JSON.parse(l[iE]); if (E && E.n) orig[String(l[iId])] = String(E.n).trim(); } catch (e) {} });
+  } catch (e) { log_('Sistema', 'site: nomes originais (v89)', 'cópia das 15:42 não abriu: ' + String(e && e.message || e)); }
   var linhas = [], conta = {}, vistos = {};
   vinc.forEach(function (v) {
     var p = porId[v.produto_id], S = site[String(v.ns_produto_id)];
     if (!p || !S || vistos[p.id]) return; vistos[p.id] = 1;
     var vs = S.variants || [], va = vs.filter(function (x) { return String(x.id) === String(v.ns_variante_id); })[0];
-    var nS = nsTexto_(S.name).trim(), H = nsTexto_(S.handle), nP = String(p.nome || '').trim();
+    var nSagora = nsTexto_(S.name).trim(), nS = orig[String(S.id)] || nSagora, H = nsTexto_(S.handle), nP = String(p.nome || '').trim();
     var vals = va ? s88Vals_(va) : '', multi = vs.length > 1 || !!vals;
     var cadastradoNoPortal = ['equipe', 'manual'].indexOf(p.origem) >= 0;
-    var trocadoHoje = n89Slug_(nS) === n89Slug_(nP) && H && n89Parecido_(H, nS) < 0.5;   // o endereço (criado com o nome antigo) não bate mais
     var sug, regra;
     if (multi && vs.length === 1 && /^(unico|padrao|default|u|un|unica)$/.test(n89Slug_(vals).replace(/-/g, ''))) multi = false, vals = '';
     if (multi) {
@@ -60,8 +66,6 @@ function site89Comparar() {
       sug = nS + (vv ? ' · ' + vv : ''); regra = 'família do site + cor/tamanho';
     } else if (cadastradoNoPortal) {
       sug = n89Caixa_(n89Limpo_(nP)); regra = 'cadastrado no portal (nome do portal)';
-    } else if (trocadoHoje) {
-      sug = n89Caixa_(n89Limpo_(nP)); regra = 'CONFERIR: o site recebeu o nome do portal hoje; antes era parecido com o endereço';
     } else if (n89Slug_(nS) === n89Slug_(nP)) {
       sug = nS; regra = nS === nP ? 'já igual' : 'só maiúscula/acento: fica o do site';
     } else {
@@ -69,15 +73,16 @@ function site89Comparar() {
     }
     sug = sug.replace(/\s+/g, ' ').trim();
     conta[regra] = (conta[regra] || 0) + 1;
-    linhas.push([p.id, p.origem || '', p.codigo || p.sku || '', nP, nS, H, vals, sug, regra, String(S.id), '', '']);
+    if (orig[String(S.id)] && orig[String(S.id)] !== nSagora && regra.indexOf('portal') < 0) regra += ' · volta o nome original do site';
+    linhas.push([p.id, p.origem || '', p.codigo || p.sku || '', nP, nSagora, orig[String(S.id)] || '', H, vals, sug, regra, String(S.id), '', '']);
   });
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(N89_ABA) || ss.insertSheet(N89_ABA);
   sh.clear();
   sh.getRange(1, 1, 1, N89_CAB.length).setValues([N89_CAB]).setFontWeight('bold').setBackground('#C8102E').setFontColor('#ffffff');
   sh.setFrozenRows(1);
   if (linhas.length) sh.getRange(2, 1, linhas.length, N89_CAB.length).setNumberFormat('@').setValues(linhas);
-  var mudam = linhas.filter(function (l) { return l[7] !== l[3]; }).length;
-  var r = { ligados: linhas.length, nomes_do_portal_que_mudam: mudam, regras: conta };
+  var mudam = linhas.filter(function (l) { return l[8] !== l[3]; }).length;
+  var r = { ligados: linhas.length, originais: Object.keys(orig).length, nomes_do_portal_que_mudam: mudam, regras: conta };
   log_('Sistema', 'site: nomes comparados (v89)', JSON.stringify(r));
   Logger.log(JSON.stringify(r));
   return r;
@@ -101,8 +106,14 @@ function site89Aplicar() {
     sh.getRange(k + 1, ix.nome_antes + 1, 1, 2).setValues([[atual, quando]]);
     feitos++;
   }
-  var c = nscCfg_(); c.nome = true; nscCfgGravar_(c);   // volta a mandar os nomes portal → site
+  PropertiesService.getScriptProperties().deleteProperty('S89_SEM_NOMES');
+  var c = _n89Cfg(); c.nome = true; nscCfgGravar_(c);   // volta a mandar os nomes portal → site
   log_('Sistema', 'site: nomes do portal iguais ao site (v89)', feitos + ' produtos renomeados no portal · envio de nomes religado');
   Logger.log(feitos + ' renomeados');
   return feitos;
 }
+
+/* trava dos nomes: enquanto a Propriedade S89_SEM_NOMES existir, nenhuma rodada manda nome pro site (não depende da Config, que uma rodada em andamento pode regravar) */
+var _n89Cfg = nscCfg_;
+nscCfg_ = function () { var o = _n89Cfg(); try { if (PropertiesService.getScriptProperties().getProperty('S89_SEM_NOMES')) o.nome = false; } catch (e) {} return o; };
+function site89TravarNomes() { PropertiesService.getScriptProperties().setProperty('S89_SEM_NOMES', agora_()); log_('Sistema', 'site: nomes travados (v89)', ''); Logger.log('travado'); }

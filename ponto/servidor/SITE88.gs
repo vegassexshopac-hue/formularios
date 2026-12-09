@@ -138,7 +138,8 @@ nscAchaNoSite_ = function (p) {
 nscNomeD_ = function (D, E) {
   if (!D.n) return null;
   if (!(D.multi || (E && E.sx))) return D.n;
-  var fam = String(D.n).split(/\s+[·\-–]\s+/)[0].trim();
+  var n = String(D.n).trim();   // v89: "Família · Cor" → "Família" (a família pode ter " - " no nome: "Arreio - Harness…")
+  var fam = /\s·\s/.test(n) ? nscBase_(n) : (D.multi ? n : n.split(/\s+[\-–]\s+/)[0].trim());
   if (E && E.n && norm_(fam) === norm_(E.n)) return E.n;
   return fam;
 };
