@@ -193,6 +193,8 @@ document.write('<script src="app81.js?v=81b"><\/script>');
 document.write('<script src="app82.js?v=84"><\/script>');
 /* v84: aba "Já contados" completa e pesquisável — busca, filtros (categoria, quem contou, situação), ordenar, quem contou e quando, Corrigir, baixar planilha (app84.js; servidor CONTAGEM84.gs — sem ele só o total) */
 document.write('<script src="app84.js?v=86"><\/script>');
+/* v87: o site puxa do portal — Nuvemshop recebe do portal preço e promoção, nome, categoria, descrição, código, fotos da equipe, tirado do catálogo (esconde) e produto novo (cria publicado); conferir antes de ligar (app87.js; servidor CATALOGO87.gs) */
+document.write('<script src="app87.js?v=87"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
 document.write('<script src="rapido.js?v=rap78c"><\/script>');
 /* v79: ponto pelo celular SEM QR Code — selfie + localização (GPS) dentro da loja; QR some do computador; Regras: liga/desliga, raio e gravar localização da loja (app79.js; servidor PONTOGPS.gs) */
