@@ -56,7 +56,7 @@
   const _contar = estContar;
   estContar = function estContar(){
     let h = _contar();
-    if(!CNT || (window.CF81 && CF81.aba==='falta')) return h;
+    if(!CNT || (window.CF81 && CF81.aba==='falta') || window.CF84) return h;   // v84: a lista completa virou a aba "Já contados"
     garantir();
     const N = lista().length; if(!N) return h;
     h = h.replace(/<p class="suave" style="text-align:center;margin:14px 0 0">Comece a bipar[^<]*<\/p>/, '');

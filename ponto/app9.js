@@ -190,7 +190,9 @@ document.write('<script src="app80.js?v=81b"><\/script>');
 /* v81: contagem por setor — aba "O que falta" por categoria (o que o sistema diz ter no local, sem quantidade), dona do setor, "0 · não tem" e "Terminei este setor" (app81.js; servidor CONTAGEM81.gs — sem ele usa o catálogo todo) */
 document.write('<script src="app81.js?v=81b"><\/script>');
 /* v82: "Já contados nesta contagem" em Últimas leituras — tudo o que tem leitura (de todas), busca e Corrigir o total (app82.js; sem servidor) */
-document.write('<script src="app82.js?v=82"><\/script>');
+document.write('<script src="app82.js?v=84"><\/script>');
+/* v84: aba "Já contados" completa e pesquisável — busca, filtros (categoria, quem contou, situação), ordenar, quem contou e quando, Corrigir, baixar planilha (app84.js; servidor CONTAGEM84.gs — sem ele só o total) */
+document.write('<script src="app84.js?v=84"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
 document.write('<script src="rapido.js?v=rap78c"><\/script>');
 /* v79: ponto pelo celular SEM QR Code — selfie + localização (GPS) dentro da loja; QR some do computador; Regras: liga/desliga, raio e gravar localização da loja (app79.js; servidor PONTOGPS.gs) */
