@@ -98,6 +98,7 @@
 ` + ET67_CSS_ETQ(); document.head.appendChild(st); })();
 
 /* ───────── a etiqueta (o mesmo desenho vale para a tela e para a impressora) ───────── */
+(function(){ const st = document.createElement('style'); st.textContent = `.et67-gera{border:1.5px solid var(--dourado,#F5B524);background:rgba(245,181,36,.12);border-radius:8px;font:inherit;font-size:11.5px;font-weight:800;padding:3px 8px;cursor:pointer;color:inherit;margin-left:4px;transition:transform .12s}.et67-gera:hover{transform:translateY(-1px)}.et67-gera:active{transform:scale(.93)}`; document.head.appendChild(st); })();
 function ET67_CSS_ETQ(){ return `
 .etq{box-sizing:border-box;width:var(--w);height:var(--h);background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative;line-height:1.1;text-align:center}
 .etq *{box-sizing:border-box;margin:0;padding:0}
@@ -146,7 +147,7 @@ function et67Barras(txt, largMaxMm, alturaCss){
 /* ───────── estado (fica guardado no aparelho) ───────── */
 const ET67 = Object.assign({ fila:[], modelo:'preco', cfg:{}, q:'', sel:null, aj:false, pos:false, novo:null }, (function(){ const g = LS.get('lv_etq67', null) || {}; return { fila: Array.isArray(g.fila) ? g.fila.filter(x=>x && x.id).map(x=>({id:String(x.id), qtd:Math.max(1, Math.min(200, parseInt(x.qtd)||1))})) : [], modelo: ['preco','sempreco','grande'].includes(g.modelo) ? g.modelo : 'preco', cfg: g.cfg || {} }; })());
 ET67.cfg = Object.assign({ w:40, h:40, dx:0, dy:0, marca:true }, ET67.cfg);
-const ET67_MOD = { preco:['Com preço','Nome, preço e código de barras — a etiqueta do dia a dia.'], sempreco:['Sem preço','Só nome e código de barras — para presente.'], grande:['Preço grande','Preço bem grande, sem código de barras — para a prateleira.'] };
+const ET67_MOD = { preco:['Com preço','Nome, preço e código de barras — a etiqueta do dia a dia.'], sempreco:['Sem preço','Só nome e código de barras — para presente.'], grande:['Preço grande','Preço bem grande, com código de barras — para a prateleira.'] };
 function et67Salvar(){ LS.set('lv_etq67', { fila: ET67.fila, modelo: ET67.modelo, cfg: ET67.cfg }); }
 function et67Prods(){ try{ return (typeof pdvD==='function' && pdvD().produtos) || []; }catch(e){ return []; } }
 function et67Mapa(){
@@ -183,10 +184,11 @@ function et67Etiqueta(p, modelo){
   let fn = n <= 18 ? 3.5 : n <= 34 ? 3.0 : n <= 54 ? 2.6 : 2.25, ln = baixa ? 2 : 3, fp = 7.2, hb = baixa ? 6.5 : 8.5;
   const preco = et67Preco(p), cheio = Number(p.preco)||0, promo = preco > 0 && preco < cheio;
   if(modelo==='sempreco'){ fn += .5; hb = baixa ? 8 : 12; ln = baixa ? 2 : 4; }
-  if(modelo==='grande'){ fp = baixa ? 9 : 11; fn += .3; }
+  if(modelo==='grande'){ fp = baixa ? 8.2 : 10.5; fn += .3; hb = baixa ? 5 : 7; ln = baixa ? 1 : 2;   // v85: com código de barras
+    if(baixa && n > 22){ ln = 2; fn = n > 40 ? 2.3 : 2.6; fp = promo ? 7 : 7.6; } }   // nome comprido: 2 linhas, letra menor
   if(String(Math.round(preco)).length >= 4) fp *= .86;
   const marca = c.marca ? `<div class="lj">LAS VEGAS</div>` : '';
-  const barras = cod && modelo!=='grande' ? et67Barras(cod, c.w-3, '') : null;
+  const barras = cod ? et67Barras(cod, c.w-3, '') : null;   // v85: todos os modelos saem com código de barras
   const bc = barras ? `<div class="bc">${barras.svg}<div class="cd">${esc(cod)}</div></div>` : (cod ? `<div class="cd">cód. ${esc(cod)}</div>` : '');
   const pr = modelo==='sempreco' ? '' : `<div>${promo?`<div class="de">de R$ ${cheio.toLocaleString('pt-BR',{minimumFractionDigits:2})}</div>`:''}<div class="pr">${et67Reais(preco)}</div></div>`;
   return `<div class="etq" style="${et67Estilo()};--fn:${fn}mm;--fp:${fp}mm;--hb:${hb}mm;--ln:${ln}"><div class="in">${marca}<div class="nm">${esc(nome)}</div>${pr}${bc}</div></div>`;
@@ -208,8 +210,26 @@ function et67Mandar(etqs, titulo){
   setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ toast('Não consegui abrir a impressão neste aparelho', true); }
     setTimeout(()=>{ document.title = antes; }, 1500); setTimeout(()=>{ if(fr.isConnected && document.getElementById('et67-fr')===fr) fr.remove(); }, 60000); }, 300);
 }
-function et67Imprimir(){
+/* v85: produto sem código de barras → o servidor dá o próximo número da série (CODIGO85.gs) */
+async function et67Gerar(ids, quieto){
+  ids = (ids||[]).filter(Boolean); if(!ids.length) return 0;
+  try{
+    const r = await estApi('gerarCodigo', {ids});
+    const d = (r && r.codigos) || {}; let n = 0;
+    Object.keys(d).forEach(id=>{ const p = et67P(id); if(p){ p.sku = d[id]; n++; } try{ const q = estProd(id); if(q && q!==p) q.sku = d[id]; }catch(e){} });
+    ET67._m = null;
+    if(!r || !r.codigos) throw new Error('O servidor ainda não sabe criar código (falta o CODIGO85)');
+    if(!quieto) toast(n ? (n===1 ? `Código ${d[Object.keys(d)[0]]} criado ✔ — já sai com código de barras` : `${n} códigos criados ✔`) : 'Esse produto já tinha código');
+    et67Pintar(); return n;
+  }catch(e){ if(!quieto) toast(e.message || 'Não consegui criar o código', true); return -1; }
+}
+async function et67Imprimir(){
   const F = et67Fila(), total = et67Total(); if(!total) return;
+  const sem = F.map(x=>et67P(x.id)).filter(p=>p && !et67Cod(p));
+  if(sem.length && confirm(`${sem.length===1 ? `"${sem[0].nome}" não tem` : `${sem.length} produtos não têm`} código de barras.\n\nCriar agora o próximo código da série para ${sem.length===1?'ele':'eles'} e imprimir com código de barras?\n\n(Cancelar = imprimir sem código de barras)`)){
+    const n = await et67Gerar(sem.map(p=>p.id), true);
+    if(n < 0) toast('Não consegui criar os códigos — vai sair sem código de barras', true);
+  }
   if(total > 600){ toast('São '+total+' etiquetas de uma vez — imprima em partes de até 600', true); return; }
   if(total > 150 && !confirm('Imprimir '+total+' etiquetas de uma vez?')) return;
   const etqs = []; F.forEach(x=>{ const p = et67P(x.id); if(!p) return; const h = et67Etiqueta(p, ET67.modelo); for(let i = 0; i < x.qtd; i++) etqs.push(h); });
@@ -309,7 +329,7 @@ function et67FilaHtml(){
   const comEst = F.some(x=>{ const p = et67P(x.id); return p && et67Est(p) > 0; });
   return `<div class="et67-sec" style="display:flex;align-items:center;gap:8px">Na lista${comEst?`<button class="et67-bt cl" style="margin-left:auto;padding:5px 10px;font-size:11.5px;text-transform:none;letter-spacing:0" data-a="igualar" title="Uma etiqueta para cada peça que tem na loja">Quantidade = estoque</button>`:''}</div>` + F.map(x=>{
     const p = et67P(x.id); if(!p) return ''; const est = et67Est(p), cod = et67Cod(p);
-    const al = !cod ? (ET67.modelo==='grande' ? '' : `<span class="al">⚠ sem código — sai sem código de barras</span>`) : et67Repetido(p) ? `<span class="al">⚠ outro produto usa o código ${esc(cod)}</span>` : '';
+    const al = !cod ? `<span class="al">⚠ sem código de barras</span> <button class="et67-gera" data-a="gerar" data-id="${esc(x.id)}">✨ Criar código</button>` : et67Repetido(p) ? `<span class="al">⚠ outro produto usa o código ${esc(cod)}</span>` : '';
     return `<div class="et67-f ${ET67.sel===x.id?'sel':''} ${ET67.novo===x.id?'novo':''}" data-a="sel" data-id="${esc(x.id)}">${et67Ico(p, 36)}
       <div class="t"><b title="${esc(p.nome)}">${esc(p.nome)}</b><small>${brl2(et67Preco(p))}${cod?' · cód. '+esc(cod):''}${est>0 && est!==x.qtd?` · <button class="lk" data-a="igual1" data-id="${esc(x.id)}">tem ${est} na loja</button>`:est>0?` · = estoque`:''}</small>${al?`<small>${al}</small>`:''}</div>
       <div class="et67-q ${ET67.novo===x.id?'pop':''}"><button data-a="menos" data-id="${esc(x.id)}" aria-label="Menos uma">−</button><input type="number" inputmode="numeric" min="1" max="200" value="${x.qtd}" data-qtd="${esc(x.id)}" aria-label="Quantidade de etiquetas"><button data-a="mais" data-id="${esc(x.id)}" aria-label="Mais uma">+</button></div>
@@ -400,6 +420,7 @@ function et67Clique(e){
   else if(a==='ok'){ et67Limpar(true); toast('Lista limpa — pronta para as próximas ✔'); foco(); }
   else if(a==='modelo'){ ET67.modelo = id; ET67.pos = false; et67Salvar(); et67Pintar(); }
   else if(a==='imprimir') et67Imprimir();
+  else if(a==='gerar') et67Gerar([id]);
   else if(a==='teste') et67Teste();
   else if(a==='aj'){ ET67.aj = !ET67.aj; et67Pintar(); }
   else if(a==='ajuda'){ ET67.aj = true; ET67.pos = false; et67Pintar(); document.getElementById('et67-aj')?.scrollIntoView({behavior:'smooth', block:'center'}); }

@@ -165,7 +165,7 @@ function novoPintar(){
     <div class="modal-t"><h3 class="cresce">➕ Produto novo</h3><button class="icone" onclick="fecharModal()"><i class="ti ti-x"></i></button></div>
     <div class="modal-c">
       <div class="np-foto" onclick="novoFoto()">${NP.img?`<img src="${NP.img}" alt="">`:`<i class="ti ti-camera-plus"></i>Tirar foto do produto<small class="apagado" style="font-weight:600">fundo claro, produto inteiro</small>`}</div>
-      <div class="campo"><label>Código de barras</label><div class="linha" style="gap:6px"><input class="inp num cresce" id="np-cod" inputmode="numeric" value="${esc(NP.codigo)}" placeholder="bipe ou digite (se tiver)" oninput="NP.codigo=this.value.trim()" onchange="novoChecarCodigo()">
+      <div class="campo"><label>Código de barras</label><div class="linha" style="gap:6px"><input class="inp num cresce" id="np-cod" inputmode="numeric" value="${esc(NP.codigo)}" placeholder="bipe ou digite — sem código? deixe em branco" oninput="NP.codigo=this.value.trim()" onchange="novoChecarCodigo()">
         <button class="btn" onclick="estCamera(novoCodigo,'Ler o código do produto')"><i class="ti ti-barcode"></i></button></div></div>
       <div class="campo"><label>Nome do produto</label><input class="inp" value="${esc(NP.nome)}" placeholder="ex.: Gel excitante Xana Loka 15g" oninput="NP.nome=this.value"></div>
       <div class="g2"><div class="campo"><label>Preço de venda (R$)</label><input class="inp num" inputmode="decimal" value="${esc(NP.preco)}" placeholder="0,00" oninput="NP.preco=this.value"></div>
@@ -188,7 +188,7 @@ async function novoSalvar(mesmoAssim){
     const d = await estApi('produtoNovo', {nome:NP.nome, preco:NP.preco, codigo:NP.codigo, categoria:NP.categoria, qtd:NP.qtd, local:NP.local, img:NP.img, mesmoAssim:!!mesmoAssim});
     estAposSalvar(d); const p = d.produtoFeito;
     fecharModal(); render(); chuvaConfete();
-    toast(`${p?.nome||'Produto'} cadastrado ✔${p?.erroFoto?' (a foto não subiu — tire de novo)':''}`, !!p?.erroFoto);
+    toast(`${p?.nome||'Produto'} cadastrado ✔${p?.codigoAuto?` · código ${p.codigoAuto} (criado automático)`:''}${p?.erroFoto?' (a foto não subiu — tire de novo)':''}`, !!p?.erroFoto);
   }catch(e){
     if(/Já existe/.test(e.message) && confirm(e.message+'\n\nCadastrar mesmo assim?')) return novoSalvar(true);
     toast(e.message, true); b.disabled = false; b.innerHTML = '<i class="ti ti-device-floppy"></i> Cadastrar produto';
