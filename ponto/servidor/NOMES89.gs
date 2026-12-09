@@ -53,8 +53,11 @@ function site89Comparar() {
     var cadastradoNoPortal = ['equipe', 'manual'].indexOf(p.origem) >= 0;
     var trocadoHoje = n89Slug_(nS) === n89Slug_(nP) && H && n89Parecido_(H, nS) < 0.5;   // o endereço (criado com o nome antigo) não bate mais
     var sug, regra;
+    if (multi && vs.length === 1 && /^(unico|padrao|default|u|un|unica)$/.test(n89Slug_(vals).replace(/-/g, ''))) multi = false, vals = '';
     if (multi) {
-      sug = nS + (vals ? ' · ' + vals : ''); regra = 'família do site + cor/tamanho';
+      var jaNoNome = n89Tok_(nS);   // "Camisola Venessa Plus" + "Vermelho / Plus" → "… · Vermelho"
+      var vv = vals.split(/\s*\/\s*/).filter(function (x) { var t = n89Tok_(x); return x && !(t.length && t.every(function (w) { return jaNoNome.indexOf(w) >= 0; })); }).join(' / ');
+      sug = nS + (vv ? ' · ' + vv : ''); regra = 'família do site + cor/tamanho';
     } else if (cadastradoNoPortal) {
       sug = n89Caixa_(n89Limpo_(nP)); regra = 'cadastrado no portal (nome do portal)';
     } else if (trocadoHoje) {
