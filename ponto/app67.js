@@ -10,7 +10,10 @@
      tamanho exato. Tamanho, deslocamento e etiqueta de teste em "Ajustes da impressora" (ficam guardados no aparelho).
    • Código de barras Code 128 gerado aqui mesmo, com o código que o leitor do PDV já reconhece (código interno/EAN).
    • Estoque › Produtos: a ficha do produto ganha o botão "Imprimir etiqueta".
-   • Não tem servidor: usa o catálogo que já está no aparelho. Para voltar: tirar a linha do app67 no app9.js. */
+   • Não tem servidor: usa o catálogo que já está no aparelho. Para voltar: tirar a linha do app67 no app9.js.
+   • v90 (10/12/2026): 4º modelo "Parcelado" — faixa preta com o nome, "6x R$ 80,66" grande, "sem juros · R$ 484,00"
+     e código de barras (a etiqueta dos vibradores). Parcelas e valor mínimo (6× a partir de R$ 200) mudam na própria tela;
+     produto abaixo do mínimo sai só com o preço "à vista". */
 (function(){ const st = document.createElement('style'); st.textContent = `
 .et67-card{background:linear-gradient(120deg,#1C1416,#3b2b30 55%,#E39A00);color:#fff;border:0;border-radius:18px;padding:13px 16px;margin:12px 0;width:100%;display:flex;gap:12px;align-items:center;text-align:left;font:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(28,20,22,.25);animation:et67Sobe .4s both;transition:transform .15s var(--mola,ease)}
 .et67-card:hover{transform:translateY(-2px)}.et67-card:active{transform:scale(.98)}
@@ -98,9 +101,9 @@
 ` + ET67_CSS_ETQ(); document.head.appendChild(st); })();
 
 /* ───────── a etiqueta (o mesmo desenho vale para a tela e para a impressora) ───────── */
-(function(){ const st = document.createElement('style'); st.textContent = `.et67-gera{border:1.5px solid var(--dourado,#F5B524);background:rgba(245,181,36,.12);border-radius:8px;font:inherit;font-size:11.5px;font-weight:800;padding:3px 8px;cursor:pointer;color:inherit;margin-left:4px;transition:transform .12s}.et67-gera:hover{transform:translateY(-1px)}.et67-gera:active{transform:scale(.93)}`; document.head.appendChild(st); })();
+(function(){ const st = document.createElement('style'); st.textContent = `.et67-pc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:700}.et67-pc input{width:52px;border:1.5px solid var(--linha,#ddd);border-radius:9px;padding:5px 7px;font:inherit;font-weight:800;text-align:center;background:transparent;color:inherit}.et67-pc-al{margin-top:6px!important;font-size:12px;color:#B3261E;font-weight:700}.et67-gera{border:1.5px solid var(--dourado,#F5B524);background:rgba(245,181,36,.12);border-radius:8px;font:inherit;font-size:11.5px;font-weight:800;padding:3px 8px;cursor:pointer;color:inherit;margin-left:4px;transition:transform .12s}.et67-gera:hover{transform:translateY(-1px)}.et67-gera:active{transform:scale(.93)}`; document.head.appendChild(st); })();
 function ET67_CSS_ETQ(){ return `
-.etq{box-sizing:border-box;width:var(--w);height:var(--h);background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative;line-height:1.1;text-align:center}
+.etq{box-sizing:border-box;width:var(--w);height:var(--h);background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;position:relative;line-height:1.1;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .etq *{box-sizing:border-box;margin:0;padding:0}
 .etq .in{position:absolute;inset:0;padding:calc(1.5mm*var(--k)) calc(1.6mm*var(--k));display:flex;flex-direction:column;align-items:center;justify-content:space-between;transform:translate(var(--dx),var(--dy))}
 .etq .lj{width:100%;font-size:calc(2.15mm*var(--k));font-weight:900;letter-spacing:.3mm;border-bottom:.3mm solid #000;padding-bottom:calc(.5mm*var(--k));white-space:nowrap}
@@ -112,6 +115,12 @@ function ET67_CSS_ETQ(){ return `
 .etq .bc{display:flex;flex-direction:column;align-items:center}
 .etq .bc svg{display:block;height:calc(var(--hb)*var(--k))}
 .etq .cd{font-size:calc(2.2mm*var(--k));font-weight:700;letter-spacing:.35mm;line-height:1;margin-top:calc(.5mm*var(--k))}
+.etq .nb{width:100%;background:#000;color:#fff;font-weight:700;font-size:calc(var(--fn)*var(--k));line-height:1.12;padding:calc(.45mm*var(--k)) calc(.8mm*var(--k));border-radius:calc(.5mm*var(--k));overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ln,2);word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.etq .p6{font-weight:900;font-size:calc(var(--fp)*var(--k));line-height:.95;white-space:nowrap;letter-spacing:-.1mm}
+.etq .p6 .x{font-size:.72em;margin-right:.6mm;letter-spacing:0}
+.etq .p6 small{font-size:.4em;font-weight:900;vertical-align:.95em;margin-right:.4mm;letter-spacing:0}
+.etq .p6 i{font-style:normal;font-size:.62em;vertical-align:.5em;letter-spacing:0}
+.etq .sj{font-size:calc(2.45mm*var(--k));font-weight:800;line-height:1;margin-top:calc(.6mm*var(--k));white-space:nowrap}
 .etq .tq{position:absolute;inset:1mm;border:.3mm solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;font-weight:900;font-size:calc(3mm*var(--k));transform:translate(var(--dx),var(--dy))}
 .etq .tq small{font-size:.62em;font-weight:700}
 .etq .tq:before,.etq .tq:after{content:'';position:absolute;background:#000}
@@ -145,9 +154,12 @@ function et67Barras(txt, largMaxMm, alturaCss){
 }
 
 /* ───────── estado (fica guardado no aparelho) ───────── */
-const ET67 = Object.assign({ fila:[], modelo:'preco', cfg:{}, q:'', sel:null, aj:false, pos:false, novo:null }, (function(){ const g = LS.get('lv_etq67', null) || {}; return { fila: Array.isArray(g.fila) ? g.fila.filter(x=>x && x.id).map(x=>({id:String(x.id), qtd:Math.max(1, Math.min(200, parseInt(x.qtd)||1))})) : [], modelo: ['preco','sempreco','grande'].includes(g.modelo) ? g.modelo : 'preco', cfg: g.cfg || {} }; })());
-ET67.cfg = Object.assign({ w:40, h:40, dx:0, dy:0, marca:true }, ET67.cfg);
-const ET67_MOD = { preco:['Com preço','Nome, preço e código de barras — a etiqueta do dia a dia.'], sempreco:['Sem preço','Só nome e código de barras — para presente.'], grande:['Preço grande','Preço bem grande, com código de barras — para a prateleira.'] };
+const ET67 = Object.assign({ fila:[], modelo:'preco', cfg:{}, q:'', sel:null, aj:false, pos:false, novo:null }, (function(){ const g = LS.get('lv_etq67', null) || {}; return { fila: Array.isArray(g.fila) ? g.fila.filter(x=>x && x.id).map(x=>({id:String(x.id), qtd:Math.max(1, Math.min(200, parseInt(x.qtd)||1))})) : [], modelo: ['preco','sempreco','grande','parcela'].includes(g.modelo) ? g.modelo : 'preco', cfg: g.cfg || {} }; })());
+ET67.cfg = Object.assign({ w:40, h:40, dx:0, dy:0, marca:true, parc:6, parcMin:200 }, ET67.cfg);
+const ET67_MOD = { preco:['Com preço','Nome, preço e código de barras — a etiqueta do dia a dia.'], sempreco:['Sem preço','Só nome e código de barras — para presente.'], grande:['Preço grande','Preço bem grande, com código de barras — para a prateleira.'], parcela:['Parcelado','Nome na faixa preta, parcelas sem juros, preço total e código de barras — a etiqueta dos vibradores.'] };
+/* v90: parcelas sem juros — corta nos centavos (484 ÷ 6 = 80,66), igual à etiqueta da loja */
+function et67Parc(preco){ const c = ET67.cfg, n = Math.max(2, Math.min(12, parseInt(c.parc)||6)), min = Math.max(0, Number(c.parcMin)||0), v = Number(preco)||0;
+  return v > 0 && v >= min ? { n, v: Math.floor(Math.round(v*100)/n)/100 } : null; }
 function et67Salvar(){ LS.set('lv_etq67', { fila: ET67.fila, modelo: ET67.modelo, cfg: ET67.cfg }); }
 function et67Prods(){ try{ return (typeof pdvD==='function' && pdvD().produtos) || []; }catch(e){ return []; } }
 function et67Mapa(){
@@ -187,11 +199,27 @@ function et67Etiqueta(p, modelo){
   if(modelo==='grande'){ fp = baixa ? 8.2 : 10.5; fn += .3; hb = baixa ? 5 : 7; ln = baixa ? 1 : 2;   // v85: com código de barras
     if(baixa && n > 22){ ln = 2; fn = n > 40 ? 2.3 : 2.6; fp = promo ? 7 : 7.6; } }   // nome comprido: 2 linhas, letra menor
   if(String(Math.round(preco)).length >= 4) fp *= .86;
+  if(modelo==='parcela') return et67EtqParcela(p, nome, cod, preco, baixa);
   const marca = c.marca ? `<div class="lj">LAS VEGAS</div>` : '';
   const barras = cod ? et67Barras(cod, c.w-3, '') : null;   // v85: todos os modelos saem com código de barras
   const bc = barras ? `<div class="bc">${barras.svg}<div class="cd">${esc(cod)}</div></div>` : (cod ? `<div class="cd">cód. ${esc(cod)}</div>` : '');
   const pr = modelo==='sempreco' ? '' : `<div>${promo?`<div class="de">de R$ ${cheio.toLocaleString('pt-BR',{minimumFractionDigits:2})}</div>`:''}<div class="pr">${et67Reais(preco)}</div></div>`;
   return `<div class="etq" style="${et67Estilo()};--fn:${fn}mm;--fp:${fp}mm;--hb:${hb}mm;--ln:${ln}"><div class="in">${marca}<div class="nm">${esc(nome)}</div>${pr}${bc}</div></div>`;
+}
+/* v90: modelo Parcelado — faixa preta com o nome · 6x R$ 80,66 · sem juros · R$ 484,00 · código de barras */
+function et67EtqParcela(p, nome, cod, preco, baixa){
+  const c = ET67.cfg, n = nome.length, pc = et67Parc(preco);
+  let fn = n <= 24 ? 2.55 : n <= 44 ? 2.3 : 2.05, ln = n <= 24 ? 1 : 2, fp = baixa ? 7.4 : 9, hb = baixa ? 5 : 7.5;
+  if(!baixa){ fn += .35; ln = 3; }
+  if(ln === 2 && baixa){ fp = 6.6; hb = 4.6; }
+  const big = pc ? pc.v : preco; const dg = String(Math.floor(big)).length; if(dg >= 4) fp *= .74; else if(dg === 3) fp *= .86;
+  const reais = v => { const k = Math.round((Number(v)||0)*100); return `${Math.floor(k/100).toLocaleString('pt-BR')},${String(k%100).padStart(2,'0')}`; };
+  const meio = pc
+    ? `<div><div class="p6"><span class="x">${pc.n}x</span><small>R$</small>${reais(pc.v)}</div><div class="sj">sem juros · R$ ${reais(preco)}</div></div>`
+    : `<div><div class="p6"><small>R$</small>${reais(preco)}</div><div class="sj">à vista</div></div>`;
+  const barras = cod ? et67Barras(cod, c.w-3, '') : null;
+  const bc = barras ? `<div class="bc">${barras.svg}<div class="cd">${esc(cod)}</div></div>` : (cod ? `<div class="cd">cód. ${esc(cod)}</div>` : '');
+  return `<div class="etq" style="${et67Estilo()};--fn:${fn}mm;--fp:${fp}mm;--hb:${hb}mm;--ln:${ln}"><div class="in"><div class="nb">${esc(nome)}</div>${meio}${bc}</div></div>`;
 }
 function et67EtiquetaTeste(){ const c = ET67.cfg; return `<div class="etq" style="${et67Estilo()}"><div class="tq">TESTE<small>${c.w} × ${c.h} mm</small><small>a moldura tem que sair inteira</small></div></div>`; }
 
@@ -321,7 +349,12 @@ function et67PrevHtml(){
   const z = Math.min(1.7, 250/(c.w*3.78), 250/(c.h*3.78));
   return `<div class="et67-palco"><div class="et67-maq"><div class="et67-boca"></div><div class="et67-papel"><div class="et67-zoom" id="et67-zoom" style="width:calc(${c.w}mm*${z});height:calc(${c.h}mm*${z})">${et67Etiqueta(amostra, ET67.modelo).replace('class="etq" style="', `class="etq" style="transform:scale(${z});`)}</div></div></div>
     <div class="et67-lado"><h4>${sel?'Vai sair assim':'Exemplo da etiqueta'} <span style="font-weight:600;color:var(--creme2,#777)">· ${c.w} × ${c.h} mm</span></h4><p>${esc(ET67_MOD[ET67.modelo][1])}</p>
-      <div class="et67-seg">${Object.keys(ET67_MOD).map(k=>`<button class="${ET67.modelo===k?'on':''}" data-a="modelo" data-id="${k}">${ET67_MOD[k][0]}</button>`).join('')}</div></div></div>`;
+      <div class="et67-seg">${Object.keys(ET67_MOD).map(k=>`<button class="${ET67.modelo===k?'on':''}" data-a="modelo" data-id="${k}">${ET67_MOD[k][0]}</button>`).join('')}</div>${ET67.modelo==='parcela'?et67ParcHtml():''}</div></div>`;
+}
+function et67ParcHtml(){
+  const c = ET67.cfg, F = et67Fila().map(x=>et67P(x.id)).filter(Boolean), abaixo = F.filter(p=>!et67Parc(et67Preco(p))).length;
+  return `<div class="et67-pc"><span>Em</span><input type="number" min="2" max="12" step="1" value="${c.parc}" data-cfg="parc" aria-label="Número de parcelas"><span>× sem juros a partir de R$</span><input type="number" min="0" max="99999" step="10" value="${c.parcMin}" data-cfg="parcMin" aria-label="Valor mínimo para parcelar" style="width:72px"></div>
+    ${abaixo?`<p class="et67-pc-al">⚠ ${abaixo===1?'1 produto da lista custa':abaixo+' produtos da lista custam'} menos de R$ ${Number(c.parcMin).toLocaleString('pt-BR')} — sai${abaixo>1?'em':''} só com o preço à vista.</p>`:''}`;
 }
 function et67FilaHtml(){
   const F = et67Fila();
@@ -432,6 +465,7 @@ function et67Mudou(e){
   const t = e.target;
   if(t.dataset.qtd){ const n = parseInt(t.value); if(isNaN(n) || n < 1){ t.value = (ET67.fila.find(f=>f.id===t.dataset.qtd)||{}).qtd || 1; return; } et67Qtd(t.dataset.qtd, n); t.value = Math.min(200, n); }
   else if(t.dataset.cfg==='marca'){ ET67.cfg.marca = t.checked; et67Salvar(); et67Pintar(); }
+  else if(t.dataset.cfg==='parc' || t.dataset.cfg==='parcMin'){ const lim = t.dataset.cfg==='parc' ? [2,12] : [0,99999], d = t.dataset.cfg==='parc' ? 6 : 200, v = Number(t.value); ET67.cfg[t.dataset.cfg] = Math.max(lim[0], Math.min(lim[1], isNaN(v) || t.value==='' ? d : Math.round(v))); et67Salvar(); et67Pintar(); }
   else if(t.dataset.cfg){ const lim = t.dataset.cfg==='w' ? [15,110] : [10,160], n = Math.max(lim[0], Math.min(lim[1], Math.round(Number(t.value)||40))); ET67.cfg[t.dataset.cfg] = n; et67Salvar(); et67Pintar(); }
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.getElementById('et67') && !document.getElementById('pv66-fx')){ if(e.target && e.target.id==='et67-q' && ET67.q) return; et67Fechar(); } });
