@@ -179,6 +179,8 @@ document.write('<script src="app66.js?v=66b"><\/script>');
 document.write('<script src="app67.js?v=90"><\/script>');
 /* v90b: Etiquetas na NIIMBOT por Bluetooth — escolher a impressora na tela de etiquetas, conectar e imprimir direto (Chrome Android/PC); iPhone salva imagens para o app NIIMBOT (app90.js + niimbot.js; sem servidor) */
 document.write('<script src="app90.js?v=90b"><\/script>');
+/* v91: Foto do produto pela CÂMERA ou pela GALERIA — toda vez que pede foto (Produtos, grade, PDV, Produto novo) pergunta: Tirar foto agora · Escolher da galeria (app91.js; sem servidor) */
+document.write('<script src="app91.js?v=91"><\/script>');
 /* v68: bateu o ponto → continua logada: a tela de sucesso volta para o Início do portal em vez de deslogar (menos na saída do dia) (app68.js; sem servidor) */
 document.write('<script src="app68.js?v=68"><\/script>');
 /* v69: entrada nova — QR Code pausado por enquanto (a equipe bate no computador) e tela de entrada mais intuitiva: passo a passo, cartões grandes com o que cada uma vai fazer agora, lojas ao vivo ao lado (app69.js; sem servidor) */
