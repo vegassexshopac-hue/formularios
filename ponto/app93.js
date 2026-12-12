@@ -67,6 +67,15 @@
 .cl93-atender{background:#F5B524!important;color:#1C1416!important;animation:cl93Onda 1.8s ease-out infinite}
 .cl93-ir{margin-top:10px;width:100%;border:0;border-radius:14px;background:linear-gradient(120deg,#B30A17,#E3101F);color:#fff;font:inherit;font-weight:800;font-size:14.5px;padding:11px;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center;animation:cl93Sobe .3s both}
 .cl93-sk{height:74px;border-radius:14px;background:linear-gradient(90deg,#f6efe0 25%,#fffaf0 50%,#f6efe0 75%);background-size:200% 100%;animation:cl93Brilho 1.2s linear infinite}
+.cl93-uc .sub{font-size:12.5px;color:var(--creme2,#777);margin:-4px 0 6px}
+.cl93-c{border-top:1px solid var(--linha,#eee);padding:10px 0;animation:cl93Sobe .3s both}
+.cl93-c .l1{display:flex;gap:8px;align-items:center}.cl93-c .l1 b{font-size:14.5px}.cl93-c .l1 .v{margin-left:auto;font-weight:800;white-space:nowrap}
+.cl93-c .tg{font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 8px;background:#e8f7ee;color:#1a7f4b;white-space:nowrap}
+.cl93-c .tg.s{background:#e6f0ff;color:#1d4ed8}.cl93-c .tg.k{background:#eef3ff;color:#3355aa}.cl93-c .tg.a{background:#f3ecdf;color:#7a5a2a}
+.cl93-c .l2{font-size:12.5px;color:var(--creme2,#777);margin:2px 0 6px}
+.cl93-c .its{display:flex;flex-wrap:wrap;gap:6px}
+.cl93-c .its span{display:inline-flex;align-items:center;gap:6px;background:var(--fundo,#f6f4f4);border-radius:10px;padding:3px 9px 3px 3px;font-size:12.5px;max-width:100%}
+.cl93-c .its span .pf,.cl93-c .its span .pf-emo{border-radius:8px;flex:none}.cl93-c .its i{font-style:normal;font-weight:800;color:#8a5a00}
 /* comanda do PDV */
 .cl93-cmd{background:linear-gradient(135deg,#fff8e8,#fff);border:1.5px solid #f6d58a;border-radius:16px;padding:10px 11px;margin:8px 0;color:#1C1416;animation:cl93Sobe .35s both}
 .cl93-cmd.topo{margin:8px 12px;flex:none}
@@ -166,7 +175,8 @@ function cl93Sugerir(f, opt){
   repor.slice(0, 4).forEach(r=>{
     if(lista.filter(x=>x.tipo==='repor').length >= 2) return;
     const quando = r.dias >= 60 ? `há ${Math.round(r.dias/30)} meses` : `há ${r.dias} dias`;
-    const p = r.o.p, e = p && !fora.has(p.id) && !usados.has(p.id) && precoDe(p) > 0 && p.ativo !== false ? okEst(p) : 0;
+    const p = r.o.p; if(p && (fora.has(p.id) || usados.has(p.id))) return;   /* já está na comanda: não precisa de parecido */
+    const e = p && precoDe(p) > 0 && p.ativo !== false ? okEst(p) : 0;
     if(p && e !== 0){ por({p, est:e}, 'repor', r.vezes >= 2 ? `Ela já levou ${r.vezes}× (a última ${quando}). Deve estar no fim: ofereça de novo.` : `Levou ${quando}. Já deve estar acabando: pergunte se gostou e ofereça outro.`); return; }
     /* o mesmo produto não tem na loja: oferece um parecido */
     const alt = pegar(x=>cl93Fam(x)===r.o.fam && !levou.has(x.id), 1)[0];
@@ -284,6 +294,27 @@ function cl93BlocoFicha(f){
     ${s.lista.length?`<div class="cl93-grade">${s.lista.map((x,i)=>cl93Cartao(x,i,f.id)).join('')}</div>`:`<div class="cl93-vazio">Ainda não deu pra montar sugestão (catálogo ou estoque sem dados). Veja abaixo o que ela mais leva.</div>`}
     ${temCar?`<button class="cl93-ir" onclick="cl93IrCaixa()"><i class="ti ti-cash-register"></i> Ir para o caixa (${PDV.car.reduce((t,i)=>t+i.qtd,0)} na comanda)</button>`:''}</div>`;
 }
+/* v93c: "Últimas compras" sobe para logo depois das sugestões — 10 últimas (loja, WhatsApp/Insta, site e sistema antigo),
+   com a foto de cada produto e "Ver todas". Os pedidos do site vêm do servidor (CLIENTES93.gs). */
+function cl93Ultimas(h, f){
+  const ini = h.indexOf('<div class="pv66-bx"><h4>🛍️ Histórico de compras'); if(ini < 0) return h;
+  let fim = h.indexOf('<div class="pv66-bx"><h4>💬', ini); if(fim < 0) fim = h.lastIndexOf('</div>');
+  if(fim <= ini) return h;
+  const loja = l => S.boot?.lojas?.[l]?.nome || (l ? l[0].toUpperCase()+l.slice(1) : '');
+  const TG = {site:['s','🌐 Site'], kommo:['k','WhatsApp/Insta'], antigo:['a','sistema antigo'], portal:['l','🏬 Loja']};
+  const lista = PV66F.todas ? f.historico : f.historico.slice(0, 10);
+  const linha = (v, i) => { const [cl, tx] = TG[v.origem] || TG.portal;
+    return `<div class="cl93-c" style="animation-delay:${Math.min(i,10)*45}ms"><div class="l1"><b>${pv66D(v.data)}</b><span class="tg ${cl}">${tx}</span><span class="v">${brl2(v.total)}</span></div>
+      <div class="l2">${[v.hora, v.origem==='site' ? (v.numero?'pedido #'+v.numero:'') : loja(v.loja), v.vendedora ? 'vendeu: <b>'+esc(v.vendedora)+'</b>' : ''].filter(Boolean).join(' · ')}</div>
+      <div class="its">${v.itens.length ? v.itens.map(x=>`<span>${pv66Ico(x, 26)}${Number(x.qtd)!==1?'<i>'+esc(String(x.qtd).replace('.',','))+'×</i> ':''}${esc(x.nome)}</span>`).join('') : '<small class="apagado">sem produtos registrados</small>'}</div></div>`; };
+  const bloco = `<div class="pv66-bx cl93-uc"><h4>🛍️ Últimas compras <small class="apagado">(${f.historico_total}${f.compras_site?` · ${f.compras_site} pelo site`:''})</small></h4>
+    <div class="sub">Da mais nova para a mais antiga${f.site_ok?', loja e site juntos':''}. Olhe o que ela levou antes de oferecer.</div>
+    ${lista.length ? lista.map(linha).join('') : '<p class="suave" style="font-size:13.5px;margin:0">Nenhuma compra registrada ainda.</p>'}
+    ${!PV66F.todas && f.historico.length > 10 ? `<button class="btn p" style="width:100%;margin-top:8px" onclick="PV66F.todas=true;pv66FPintar()"><i class="ti ti-chevron-down"></i> Ver todas (${f.historico.length})</button>` : ''}</div>`;
+  h = h.slice(0, ini) + h.slice(fim);
+  const a = h.indexOf('<div class="pv66-bx"><h4>💳');
+  return a >= 0 ? h.slice(0, a) + bloco + h.slice(a) : h;
+}
 if(typeof pv66FHtml==='function'){
   const _pv66FHtmlV93 = pv66FHtml;
   pv66FHtml = function pv66FHtml(){
@@ -293,6 +324,7 @@ if(typeof pv66FHtml==='function'){
       CL93.fichas[f.id] = {f, em:Date.now()}; cl93Lembrar(f);
       const a = h.indexOf('<div class="pv66-bx"><h4>💳');
       if(a >= 0) h = h.slice(0, a) + cl93BlocoFicha(f) + h.slice(a);
+      h = cl93Ultimas(h, f);
       if(cl93On()) h = h.replace('<div class="acts">', `<div class="acts"><button class="cl93-atender" onclick="cl93Atender('${esc(f.id)}',this)"><i class="ti ti-shopping-cart"></i> Atender agora</button>`);
     }catch(e){ console.warn('v93', e); }
     return h;
