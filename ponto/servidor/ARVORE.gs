@@ -15,7 +15,7 @@
    • No primeiro acesso a partir do dia "inicio", desliga sozinho raspadinha, bingo e Missão do Dia
      (Administração › Campanha › Jogos) e acerta o valor do dia e as metas (40 / 50 / 60 mil). Dá para religar lá mesmo.
    • GUIRLANDA DO PÓS-VENDA (no lugar da Hora de Ouro, pedido de 30/11): cada vendedora faz o pós-venda das clientes
-     que ELA atendeu. Dia trabalhado sem nenhuma cliente dela atrasada na lista de pós-venda = 1 bolinha na guirlanda
+     que ELA atendeu. Dia trabalhado (venda, pós-venda ou ponto batido) sem nenhuma cliente dela atrasada na lista de pós-venda = 1 bolinha na guirlanda
      da semana (seg–sáb). 5 bolinhas na semana — ou, quando a semana acaba, todos os dias trabalhados — = 1 raspadinha
      (prêmios da raspadinha da Administração › Campanha, sem o "tente amanhã").
    Config › arvore guarda as regras (JSON).
@@ -147,7 +147,9 @@ function guiCtx_() {
     (pv[r.cliente_id] = pv[r.cliente_id] || []).push(d);
     feitoPor[String(r.por) + '|' + d] = 1;
   });
-  return { pdv: ler_('VendasPDV'), tel: tel, pv: pv, feitoPor: feitoPor, jan: guiJanela_(), premios: ler_('CampPremios') };
+  /* 12/12/2026: dia com ponto batido também conta como dia trabalhado (antes só venda ou pós-venda — a quarta 09/12 da Sabrynna virou "folga") */
+  var ponto = {}; try { ler_('Pontos').forEach(function (p) { if (p.tipo !== 'folga' && String(p.entrada || '').trim()) ponto[p.colaboradora_id + '|' + String(p.data).slice(0, 10)] = 1; }); } catch (e) {}
+  return { pdv: ler_('VendasPDV'), tel: tel, pv: pv, feitoPor: feitoPor, ponto: ponto, jan: guiJanela_(), premios: ler_('CampPremios') };
 }
 function guiSemana_(cfg, c, semana, ctx) {
   var g = guiCfg_(cfg), hoje = hoje_(), minhas = [], vendeu = {};
@@ -167,7 +169,7 @@ function guiSemana_(cfg, c, semana, ctx) {
       });
       var seen = {}; pend = pend.filter(function (m) { if (seen[m.cli]) return false; seen[m.cli] = 1; return true; });
       x.pend = pend.length;
-      var trabalhou = !!vendeu[D] || !!ctx.feitoPor[c.nome + '|' + D];
+      var trabalhou = !!vendeu[D] || !!ctx.feitoPor[c.nome + '|' + D] || !!(ctx.ponto && ctx.ponto[c.id + '|' + D]);
       if (D === hoje) { x.st = pend.length ? 'hoje' : (trabalhou ? 'ok' : 'hoje'); pendHoje = pend.length; }
       else x.st = !trabalhou ? 'folga' : pend.length ? 'perdeu' : 'ok';
       if (x.st === 'ok') ok++;
