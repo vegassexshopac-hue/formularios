@@ -1,0 +1,375 @@
+/* ═══════════ v94 (12/12/2026) — CLIENTES: as 7 melhorias aprovadas pela Madu ═══════════
+   "adorei todas as sugestões. vamos implantar todas as melhorias, e lembrando sempre com botões intuitivos"
+   1) 🔁 Radar de reposição: lista "provavelmente acabou" no Pós-venda e na tela Clientes (Mandar · ✓ · ficha).
+   2) 📝 Anotações da equipe na ficha (tamanho, gosta, não gosta, presenteia, outro) — aparecem também na comanda.
+   3) 🎯 Placar: sugestão que virou venda (por vendedora, no mês) — conta sozinho quando a venda é finalizada.
+   4) 💬 "Como oferecer": frase pronta em cada sugestão + "Mais ideias" com IA.
+   5) 🎂 Aniversário chegando: aviso na ficha junto com as sugestões (ela tem 10% no mês).
+   6) 🧺 "Levam junto": quem leva isso também leva — na ficha e na comanda (mesmo sem cliente).
+   7) 👑 Selo de cliente especial (as que mais compram).
+   Servidor: CLIENTES93.gs (último arquivo do Apps Script). Sem ele, tudo isto fica escondido e o v93 segue igual.
+   Para voltar: tirar a linha do app94 no app9.js. */
+(function(){ if(typeof cl93Sugerir!=='function' || typeof pv66Api!=='function') return;
+const st = document.createElement('style'); st.textContent = `
+.cl93-tag.junto{background:#e4f6f1;color:#0b6b55}
+.cl94-vip{background:linear-gradient(120deg,#F5B524,#ffe08a)!important;color:#5a3d00!important;font-weight:800}
+.cl94-aniv{background:linear-gradient(120deg,#ffe9f0,#fff4d6);border:1px solid #f6c5d2;border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.4;margin:0 0 10px;display:flex;gap:9px;align-items:center;animation:cl93Sobe .4s both}
+.cl94-aniv .e{font-size:24px;animation:cl93Pisca 2.4s ease-in-out infinite}
+/* como oferecer */
+.cl94-fb{border:1.5px dashed #d9c48f;background:#fffdf6;color:#6b4a00;border-radius:12px;font:inherit;font-size:12.5px;font-weight:700;padding:7px 10px;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center;transition:transform .12s,background .2s}
+.cl94-fb:hover{transform:translateY(-1px);background:#fff6dc}.cl94-fb.on{background:#fff0c4;border-style:solid}
+.cl94-fala{background:#f3fbf6;border:1px solid #cdebd8;border-radius:4px 14px 14px 14px;padding:9px 11px;font-size:13px;line-height:1.4;color:#14432a;animation:cl93Sobe .25s both;position:relative}
+.cl94-fala+.cl94-fala{margin-top:-2px}.cl94-fala.ia{background:#f5f0ff;border-color:#dccdf7;color:#3b2470}
+.cl94-fala small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;opacity:.65;margin-bottom:2px}
+.cl94-ia{border:0;background:none;color:#6a2bc2;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;padding:2px 0;text-align:left}
+.cl94-ia[disabled]{opacity:.6}
+/* anotações */
+.cl94-nt h4{display:flex;align-items:center;gap:6px}
+.cl94-nt .sub{font-size:12.5px;color:var(--creme2,#777);margin:-4px 0 8px}
+.cl94-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cl94-chip{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:6px 6px 6px 10px;font-size:13px;background:#f6f4f4;animation:cl93Sobe .3s both;max-width:100%}
+.cl94-chip.tamanho{background:#e6f0ff}.cl94-chip.gosta{background:#fde8ea}.cl94-chip.nao_gosta{background:#f1f1f1}.cl94-chip.presente{background:#fff3d6}
+.cl94-chip small{color:var(--creme2,#777);font-size:11px}
+.cl94-chip button{border:0;background:rgba(0,0,0,.08);width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1;flex:none}
+.cl94-add{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+@media(max-width:560px){.cl94-add{grid-template-columns:repeat(3,1fr)}}
+.cl94-add button{border:1.5px solid #eee3e4;background:#fff;border-radius:14px;padding:9px 4px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .12s,border-color .2s,box-shadow .2s}
+.cl94-add button span{font-size:21px}.cl94-add button:hover{transform:translateY(-2px);border-color:#E3101F;box-shadow:0 6px 14px -8px rgba(227,16,31,.5)}.cl94-add button:active{transform:scale(.95)}
+.cl94-form{display:flex;gap:6px;flex-wrap:wrap;animation:cl93Sobe .25s both}
+.cl94-form input{flex:1;min-width:160px;padding:11px 12px;border-radius:12px;border:2px solid #E3101F;font:inherit;font-size:15px}
+.cl94-form input:focus{outline:0;box-shadow:0 0 0 4px rgba(227,16,31,.12)}
+.cl94-form button{border:0;border-radius:12px;padding:0 16px;height:44px;font:inherit;font-weight:800;cursor:pointer}
+.cl94-form .ok{background:#1a7f4b;color:#fff}.cl94-form .x{background:#eee}
+/* radar */
+.cl94-rd{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--linha,#eee);animation:cl93Sobe .3s both}
+.cl94-rd.foi{opacity:.5}.cl94-rd .av{font-size:22px;flex:none}.cl94-rd .t{flex:1;min-width:0;cursor:pointer}
+.cl94-rd .t b{display:block;font-size:14.5px;text-decoration:underline dotted 1.5px;text-underline-offset:3px}
+.cl94-rd .t small{display:block;color:var(--creme2,#777);font-size:12.5px;line-height:1.35}
+.cl94-rd .t small b{display:inline;text-decoration:none;font-size:inherit;color:#444}
+.cl94-rd .t small i{font-style:normal;background:#fff0dc;color:#a35a00;font-weight:800;border-radius:99px;padding:0 7px;font-size:11px}
+/* placar */
+.cl94-pl{background:#fff;border:1.5px solid #f6d58a;border-radius:16px;padding:10px 13px;margin-top:12px;animation:cl93Sobe .4s both}
+.cl94-pl .l1{display:flex;gap:10px;align-items:center;cursor:pointer}.cl94-pl .l1 .e{font-size:26px}
+.cl94-pl .l1 b{font-size:14.5px;display:block}.cl94-pl .l1 small{display:block;font-size:12.5px;color:var(--creme2,#777)}
+.cl94-pl .n{margin-left:auto;background:linear-gradient(135deg,#E3101F,#F5B524);color:#fff;font-weight:800;font-size:20px;border-radius:14px;min-width:46px;height:42px;display:grid;place-items:center;padding:0 8px;flex:none}
+.cl94-rk{margin-top:8px;display:grid;gap:5px}
+.cl94-rk div{display:grid;grid-template-columns:90px 1fr 34px;gap:8px;align-items:center;font-size:13px}
+.cl94-rk i{display:block;height:10px;border-radius:99px;background:linear-gradient(90deg,#E3101F,#F5B524);transform-origin:left;animation:cl94Barra .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cl94Barra{from{transform:scaleX(0)}}
+.cl94-rk b{text-align:right}
+/* comanda */
+.cl94-cn{font-size:12px;line-height:1.4;color:#4a3a12;background:#fff;border:1px dashed #ecd9a6;border-radius:10px;padding:5px 8px;margin:2px 0 6px}
+`; document.head.appendChild(st);
+
+const CL94 = window.CL94 = { juntos:null, placar:null, em:0, pedindo:null, off:false, tipoDe:{}, sug:{}, falas:{}, abertas:new Set(), ia:{}, nota:null, feitos:new Set(), verRank:false };
+const adm = () => pv66Admin();
+const cl94Api = dados => adm() ? api('admClientes', {...S.adm.cred, ...dados}) : api('clientes', {eid:S.sess.eid, ...S.sess.cred, ...dados});
+window.cl94Api = cl94Api;
+const semServ = e => /desconhecida/i.test(e && e.message || '');
+
+/* placar + "levam junto": carrega uma vez e renova de vez em quando */
+function cl94Carregar(forcar){
+  if(CL94.off) return Promise.resolve();
+  if(CL94.pedindo) return CL94.pedindo;
+  if(!forcar && CL94.em && Date.now() - CL94.em < 10*60e3) return Promise.resolve();
+  CL94.pedindo = cl94Api({op:'inicio'}).then(r=>{ CL94.juntos = r.juntos || {}; CL94.placar = r.placar || null; CL94.em = Date.now(); },
+    e=>{ if(semServ(e)) CL94.off = true; }).finally(()=>{ CL94.pedindo = null; });
+  return CL94.pedindo;
+}
+window.cl94Carregar = cl94Carregar;
+
+/* ═════════ 6) 🧺 levam junto — entra nas sugestões ═════════ */
+CL93_TAG.junto = ['🧺','Levam junto'];
+const prodDe = id => ((typeof pdvD==='function' && pdvD().produtos) || []).find(p=>p.id===id);
+function cl94Juntos(fontes, fora, loja, max){
+  const J = CL94.juntos; if(!J) return [];
+  const usados = new Set(fora), out = [];
+  for(const id of fontes){
+    for(const [pid] of (J[id] || [])){
+      if(usados.has(pid)) continue;
+      const p = prodDe(pid), base = prodDe(id); if(!p || !base || p.ativo===false || !(precoDe(p) > 0)) continue;
+      const est = cl93Est(pid, loja); if(est === 0) continue;
+      usados.add(pid); out.push({p, tipo:'junto', motivo:`Quem leva “${base.nome}” costuma levar este junto.`, est});
+      if(out.length >= max) return out;
+    }
+  }
+  return out;
+}
+const _sugerir = cl93Sugerir;
+cl93Sugerir = function cl93Sugerir(f, opt){
+  const s = _sugerir.apply(this, arguments); opt = opt || {};
+  try{
+    const max = opt.max || 5, car = opt.fora || [], levou = [];
+    (f.historico||[]).forEach(v=>(v.itens||[]).forEach(i=>{ const p = pv66Prod(i); if(p) levou.push(p.id); }));
+    const fontes = [...car, ...levou.slice(0, 6)];
+    const novos = cl94Juntos(fontes, [...car, ...levou, ...s.lista.map(x=>x.p.id)], s.loja, 1);
+    if(novos.length){ s.lista.splice(car.length ? 0 : Math.min(1, s.lista.length), 0, novos[0]); s.lista = s.lista.slice(0, max); }
+    s.lista.forEach(x=>{ CL94.tipoDe[x.p.id] = x.tipo; });
+  }catch(e){ console.warn('v94', e); }
+  return s;
+};
+
+/* ═════════ 3) 🎯 placar: marca o que foi posto na comanda por sugestão e manda junto com a venda ═════════ */
+const sugKey = () => 'lv_cl94_sug_' + (S.sess?.eid || '');
+const sugLer = () => { try{ return LS.get(sugKey(), {}) || {}; }catch(e){ return {}; } };
+const _por = cl93Por;
+cl93Por = async function cl93Por(pid, cliId, bt){
+  const r = await _por.apply(this, arguments);
+  try{ if(typeof PDV!=='undefined' && PDV.car.some(i=>i.id===pid)){ const g = sugLer(); g[pid] = CL94.tipoDe[pid] || 'sug'; LS.set(sugKey(), g); } }catch(e){}
+  return r;
+};
+const _api = api;
+api = async function api(a, dados){
+  let mandou = false;
+  if(a==='venda' && dados && dados.pdv && Array.isArray(dados.itens) && !CL94.off){
+    const g = sugLer(), l = dados.itens.filter(i=>i.id && g[i.id]).map(i=>({id:i.id, tipo:g[i.id]}));
+    if(l.length){ dados = {...dados, sug93:l}; mandou = true; }
+  }
+  const r = await _api.call(this, a, dados);
+  if(a==='venda' && dados && dados.pdv){ try{ LS.set(sugKey(), {}); }catch(e){} try{ if(typeof REL!=='undefined') REL.em = 0; }catch(e){} if(mandou){ CL94.em = 0; if(typeof CL93!=='undefined') CL93.postos.clear(); } }
+  return r;
+};
+function cl94PlacarHtml(){
+  const P = CL94.placar; if(!P || CL94.off) return '';
+  const mes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][Number(P.mes.slice(5))-1] || '';
+  const eu = P.eu || {n:0, valor:0}, max = Math.max(1, ...P.lista.map(x=>x.n));
+  const frase = adm() ? `${P.total} ${P.total===1?'sugestão virou':'sugestões viraram'} venda em ${mes} · ${brl2(P.valor)}`
+    : eu.n ? `Você já vendeu ${brl2(eu.valor)} com sugestões em ${mes}. Continue oferecendo!` : `Ofereça uma sugestão e toque em “Pôr na comanda”: quando a venda fechar, conta aqui.`;
+  return `<div class="cl94-pl"><div class="l1" onclick="CL94.verRank=!CL94.verRank;cl94PlacarPintar()"><span class="e">🎯</span><span style="flex:1;min-width:0"><b>Sugestões que viraram venda</b><small>${esc(frase)}</small></span><span class="n num">${adm()?P.total:eu.n}</span></div>
+    ${(CL94.verRank || adm()) && P.lista.length ? `<div class="cl94-rk">${P.lista.map((x,i)=>`<div><span>${i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':''}${esc(x.nome)}</span><i style="width:${Math.max(6, Math.round(x.n/max*100))}%;animation-delay:${i*90}ms"></i><b class="num">${x.n}</b></div>`).join('')}</div>`
+      : P.lista.length && !adm() ? `<small class="apagado" style="display:block;margin-top:4px;font-size:12px">Toque para ver o placar da equipe (${P.total} no mês)</small>` : ''}</div>`;
+}
+window.cl94PlacarPintar = function(){ const el = document.getElementById('cl94-pl'); if(el) el.innerHTML = cl94PlacarHtml(); };
+
+/* ═════════ 1) 🔁 radar de reposição ═════════ */
+const radar = () => (typeof REL!=='undefined' && REL.d && REL.d.repor) || [];
+function cl94MsgRepor(nome, cash){
+  const eu = adm() ? '' : pv66Eu(), n = primeiroNome(nome||'');
+  return `*Oi, ${n}!* 💋\n${eu?`Aqui é a *${eu}*, da Las Vegas.`:'Aqui é da *Las Vegas*.'} Passando pra saber como você está e se já está na hora de *repor os seus queridinhos* 😉\nSe quiser, eu já deixo separado pra você. E chegou novidade também!`
+    + (cash && cash.saldo>0 ? `\n\n💸 Lembrando: você tem *${brl2(cash.saldo)} de cashback* pra usar${cash.vence?` até *${ddmm(cash.vence)}*`:''}.` : '')
+    + `\n\n_É só me chamar!_ ❤️`;
+}
+window.cl94Zap = async function(id, ref, bt){
+  if(bt) bt.disabled = true;
+  const w = window.open('', '_blank');
+  try{
+    const r = await cl94Api({op:'radar_zap', cliente_id:id, ref});
+    const url = 'https://wa.me/'+telWa(r.tel)+'?text='+encodeURIComponent(cl94MsgRepor(r.nome, r.cashback));
+    if(w) w.location.href = url; else location.href = url;
+    toast(r.ja ? `ℹ️ ${primeiroNome(r.ja.por||'')} já tinha chamado essa cliente` : '💬 Reposição registrada');
+    CL94.feitos.add(id+'|'+ref); cl94RadarPintar();
+  }catch(e){ if(w) try{ w.close(); }catch(_){ } toast(e.message, true); }
+  finally{ if(bt) bt.disabled = false; }
+};
+window.cl94Feito = async function(id, ref, desfazer){
+  const k = id+'|'+ref; if(desfazer) CL94.feitos.delete(k); else CL94.feitos.add(k); cl94RadarPintar();
+  try{ await cl94Api({op:'radar_feito', cliente_id:id, ref, desfazer:desfazer?1:''}); }
+  catch(e){ toast(e.message, true); if(desfazer) CL94.feitos.add(k); else CL94.feitos.delete(k); cl94RadarPintar(); }
+};
+function cl94RadarItem(x, i){
+  const foi = CL94.feitos.has(x.id+'|'+x.ref), minha = !adm() && x.colaboradora_id===S.sess?.eid;
+  const quando = x.dias >= 60 ? `há ${Math.round(x.dias/30)} meses` : `há ${x.dias} dias`;
+  return `<div class="cl94-rd ${foi?'foi':''}" style="animation-delay:${Math.min(i,12)*35}ms"><span class="av">🔁</span>
+    <div class="t" title="Ver a ficha" onclick="pv66Ficha('${esc(x.id)}')"><b>${esc(x.nome)}${minha?'<span class="pv66-tag">sua cliente</span>':''}</b>
+      <small>Levou <b>${esc(x.produto)}</b> ${quando}${x.vezes>1?` <i>${x.vezes}× já</i>`:''}${!minha && x.vendedora?' · atendida por '+esc(x.vendedora):''}</small></div>
+    ${foi?`<button class="pv66-ok" onclick="cl94Feito('${esc(x.id)}','${esc(x.ref)}',true)">Desfazer</button>`
+      :`<button class="pv66-zap" onclick="cl94Zap('${esc(x.id)}','${esc(x.ref)}',this)"><i class="ti ti-brand-whatsapp"></i> Mandar</button><button class="pv66-ok" title="Já falei com ela" onclick="cl94Feito('${esc(x.id)}','${esc(x.ref)}')">✓</button>`}</div>`;
+}
+function cl94RadarHtml(max){
+  const l = radar(); if(!l.length) return '';
+  const eu = S.sess?.eid, ord = adm() ? l : [...l.filter(x=>x.colaboradora_id===eu), ...l.filter(x=>x.colaboradora_id!==eu)];
+  const ver = max ? ord.slice(0, max) : ord;
+  return `<div class="pv66-sec"><span style="font-size:20px">🔁</span><h4>Hora de repor <small>(${l.length})</small></h4></div>
+    <p class="apagado" style="font-size:12.5px;margin:-2px 0 6px">O produto dela já deve ter acabado. Toque no <b>nome</b> para ver a ficha e em <b>Mandar</b> para chamar. A mensagem vai <b>sem o nome do produto</b>.</p>
+    ${ver.map(cl94RadarItem).join('')}${max && ord.length > max ? `<button class="btn p" style="width:100%;margin-top:8px" onclick="pv66Abrir()">Ver todas (${ord.length}) no Pós-venda</button>` : ''}`;
+}
+function cl94RadarPintar(){
+  document.querySelectorAll('.cl94-radar').forEach(el=>{ el.innerHTML = cl94RadarHtml(Number(el.dataset.max)||0); });
+}
+if(typeof pv66ListaHtml==='function'){
+  const _lista = pv66ListaHtml;
+  pv66ListaHtml = function pv66ListaHtml(){
+    const h = _lista.apply(this, arguments);
+    if(!h || !(typeof REL!=='undefined' && REL.d && REL.d.repor)) return h;
+    return h + `<div class="cl94-radar">${cl94RadarHtml(0)}</div>`;
+  };
+}
+if(typeof pv66CardHtml==='function'){
+  const _card = pv66CardHtml;
+  pv66CardHtml = function pv66CardHtml(){
+    const h = _card.apply(this, arguments), n = radar().filter(x=>!CL94.feitos.has(x.id+'|'+x.ref)).length;
+    return n ? h.replace('</small>', ` · 🔁 ${n} pra repor</small>`) : h;
+  };
+}
+if(typeof relTela==='function'){
+  const _rel = relTela;
+  relTela = function relTela(){
+    let h = _rel.apply(this, arguments);
+    if(!adm() || !REL.d || !REL.d.repor) return h;
+    if(!CL94.placar && !CL94.off) cl94Carregar().then(()=>{ if(typeof relPintar==='function') relPintar(); });
+    return h + `<div class="cl94-radar">${cl94RadarHtml(0)}</div><div id="cl94-pl" style="margin-top:14px">${cl94PlacarHtml()}</div>`;
+  };
+}
+
+/* ═════════ tela Clientes: placar + radar ═════════ */
+const _tela = cl93Tela;
+cl93Tela = function cl93Tela(){
+  let h = _tela.apply(this, arguments);
+  if(!CL94.off && !CL94.pedindo && (!CL94.placar || !CL94.em || Date.now() - CL94.em > 10*60e3)) cl94Carregar(true).then(()=>cl94PlacarPintar());
+  try{ if(typeof REL!=='undefined' && REL.d && !REL.carregando && Date.now() - REL.em > 5*60e3) relCarregar(true).then(()=>cl93Pintar(), ()=>{}); }catch(e){}
+  return h.replace('<div class="cl93-busca">', `<div id="cl94-pl">${cl94PlacarHtml()}</div><div class="cl93-busca">`);
+};
+const _extras = cl93ExtrasHtml;
+cl93ExtrasHtml = function cl93ExtrasHtml(){
+  const h = _extras.apply(this, arguments);
+  if(CL93.q.trim() || !radar().length) return h;
+  const bloco = `<div class="cl94-radar" data-max="5">${cl94RadarHtml(5)}</div>`;
+  if(h.indexOf('pra começar') >= 0 && h.indexOf('cl93-sec') < 0) return bloco;
+  const a = h.indexOf('<div class="cl93-sec"><span style="font-size:19px">🛍️');
+  return a >= 0 ? h.slice(0, a) + bloco + h.slice(a) : h + bloco;
+};
+
+/* ═════════ 4) 💬 como oferecer ═════════ */
+function cl94Frase(x){
+  const p = x.p, f = cl93Fam(p), curto = String(p.nome).split(/\s+/).slice(0, 3).join(' ');
+  if(x.tipo==='repor') return `E o ${curto}, você gostou? Pelo tempo, já deve estar no fim. Quer que eu separe outro pra você?`;
+  if(x.tipo==='junto') return `Quem leva o que você escolheu costuma levar este junto, porque um completa o outro. Quer conhecer?`;
+  if(x.tipo==='queridinho') return `Esse é um dos que mais saem aqui na loja, as clientes amam. Posso te mostrar?`;
+  if(x.tipo==='favorita') return `Chegou esse aqui e eu lembrei de você, é bem o seu estilo. Quer dar uma olhada?`;
+  return ({
+    lubrificante:`Você costuma usar lubrificante com o seu brinquedo? Ele deixa tudo mais confortável e gostoso. Posso te mostrar um?`,
+    higienizador:`Como você tem limpado o seu brinquedo? Esse higienizador é próprio pra isso e faz ele durar muito mais.`,
+    massagem:`Pra combinar com a lingerie, que tal um beijável ou um óleo de massagem? Deixa a noite completa.`,
+    perfume:`Pra combinar com a lingerie, que tal um perfume íntimo? É um detalhe que faz diferença.`,
+    brinquedo:`Você já pensou em experimentar um brinquedo? Esse é ótimo pra começar e dá pra usar com o que você já leva.`,
+    excitante:`Já usou gel excitante junto com o brinquedo? Aumenta bastante a sensação. Quer sentir o cheirinho?`,
+    fantasia:`Você que ama lingerie: chegou fantasia linda. Quer dar uma olhada?`,
+    jogo:`Já brincou com um joguinho a dois? É divertido, e ótimo pra dar de presente também.`
+  })[f] || `Esse combina muito com o que você já leva. Posso te mostrar?`;
+}
+window.cl94Fala = function(pid){ if(CL94.abertas.has(pid)) CL94.abertas.delete(pid); else CL94.abertas.add(pid); if(PV66F.id) pv66FPintar(); };
+window.cl94Ia = async function(pid, bt){
+  if(bt) bt.disabled = true; CL94.ia[pid] = {carregando:true}; if(PV66F.id) pv66FPintar();
+  try{ const x = CL94.cartoes[pid] || {}; const r = await cl94Api({op:'fala', produto_id:pid, tipo:x.tipo||'', motivo:x.motivo||''}); CL94.ia[pid] = {falas:r.falas||[]}; }
+  catch(e){ CL94.ia[pid] = {erro: semServ(e) ? 'As ideias com IA ainda não foram ligadas no servidor.' : e.message}; }
+  if(PV66F.id) pv66FPintar();
+};
+CL94.cartoes = {};
+const _cartao = cl93Cartao;
+cl93Cartao = function cl93Cartao(x, i, cliId){
+  let h = _cartao.apply(this, arguments);
+  try{
+    const pid = x.p.id, on = CL94.abertas.has(pid), ia = CL94.ia[pid]; CL94.cartoes[pid] = {tipo:x.tipo, motivo:x.motivo};
+    let bloco = `<button class="cl94-fb ${on?'on':''}" onclick="cl94Fala('${esc(pid)}')">💬 ${on?'Esconder a frase':'Como oferecer'}</button>`;
+    if(on){
+      bloco += `<div class="cl94-fala"><small>Você pode falar assim</small>“${esc(cl94Frase(x))}”</div>`;
+      if(ia && ia.falas) bloco += ia.falas.map(t=>`<div class="cl94-fala ia"><small>✨ Outra ideia</small>“${esc(t)}”</div>`).join('');
+      else if(ia && ia.erro) bloco += `<small class="apagado" style="font-size:12px">${esc(ia.erro)}</small>`;
+      else if(!CL94.off) bloco += `<button class="cl94-ia" ${ia&&ia.carregando?'disabled':''} onclick="cl94Ia('${esc(pid)}',this)">${ia&&ia.carregando?'✨ Pensando…':'✨ Quero mais ideias'}</button>`;
+    }
+    const a = h.indexOf('<button class="cl93-add');
+    h = a >= 0 ? h.slice(0, a) + bloco + h.slice(a) : h.replace(/<\/div>\s*$/, bloco + '</div>');
+  }catch(e){ console.warn('v94', e); }
+  return h;
+};
+
+/* ═════════ 5) 🎂 aniversário chegando ═════════ */
+function cl94Aniv(f){
+  if(!/^\d{2}-\d{2}$/.test(f.aniversario||'')) return '';
+  const hoje = hojeISO(), ano = Number(hoje.slice(0,4)); let melhor = null;
+  [ano-1, ano, ano+1].forEach(a=>{ const d = cl93Dias(hoje, a+'-'+f.aniversario); if(melhor===null || Math.abs(d) < Math.abs(melhor)) melhor = d; });
+  if(melhor > 20 || melhor < -7) return '';
+  const dia = f.aniversario.slice(3)+'/'+f.aniversario.slice(0,2);
+  const quando = melhor===0 ? '<b>É hoje!</b> Dê os parabéns' : melhor>0 ? `Faltam <b>${melhor} dia${melhor>1?'s':''}</b> (${dia})` : `Foi há ${-melhor} dia${melhor<-1?'s':''} (${dia})`;
+  return `<div class="cl94-aniv"><span class="e">🎂</span><span><b>Aniversário chegando!</b> ${quando}. Ela ganha <b>10% de desconto</b> no mês do aniversário: ótima hora pra oferecer algo especial.</span></div>`;
+}
+const _bloco = cl93BlocoFicha;
+cl93BlocoFicha = function cl93BlocoFicha(f){
+  let h = _bloco.apply(this, arguments);
+  try{ const an = cl94Aniv(f); if(an){ const a = h.indexOf('<div class="sub">'), b = a >= 0 ? h.indexOf('</div>', a) : -1; if(b >= 0) h = h.slice(0, b+6) + an + h.slice(b+6); } }catch(e){ console.warn('v94', e); }
+  return h;
+};
+
+/* ═════════ 2) 📝 anotações da equipe  ·  7) 👑 cliente especial ═════════ */
+const NT = {tamanho:['📏','Tamanho','Ex.: lingerie M, sutiã 44'], gosta:['❤️','Ela gosta','Ex.: renda vermelha, cheiro de morango'], nao_gosta:['🚫','Não gosta','Ex.: menta, nada que esquenta'], presente:['🎁','Presenteia','Ex.: compra pra amiga, pro marido'], obs:['📝','Outro','Ex.: prefere ser atendida pela manhã']};
+window.cl94NotaAbrir = function(tipo){ CL94.nota = {tipo}; pv66FPintar(); setTimeout(()=>document.getElementById('cl94-nt-in')?.focus(), 40); };
+window.cl94NotaFechar = function(){ CL94.nota = null; pv66FPintar(); };
+window.cl94NotaSalvar = async function(){
+  const f = PV66F.d, el = document.getElementById('cl94-nt-in'), texto = (el && el.value || '').trim(); if(!f || !CL94.nota) return;
+  if(!texto){ toast('Escreva a anotação', true); return; }
+  const tipo = CL94.nota.tipo; CL94.nota = null;
+  try{ const r = await cl94Api({op:'nota', cliente_id:f.id, tipo, texto}); f.notas = r.notas; toast('📝 Anotado! Toda a equipe vai ver'); }
+  catch(e){ toast(e.message, true); }
+  pv66FPintar(); cl93CmdPintar();
+};
+window.cl94NotaApagar = async function(id){
+  const f = PV66F.d; if(!f) return;
+  try{ const r = await cl94Api({op:'nota_apagar', id}); f.notas = r.notas; toast('Anotação apagada'); }catch(e){ toast(e.message, true); }
+  pv66FPintar(); cl93CmdPintar();
+};
+function cl94NotasHtml(f){
+  const l = f.notas || [], N = CL94.nota;
+  return `<div class="pv66-bx cl94-nt"><h4>📝 Anotações da equipe <small class="apagado">(${l.length})</small></h4>
+    <div class="sub">O que vale lembrar no próximo atendimento. <b>Toda a equipe vê.</b> Fica só no portal.</div>
+    ${l.length ? `<div class="cl94-chips">${l.map((n,i)=>`<span class="cl94-chip ${esc(n.tipo)}" style="animation-delay:${i*40}ms">${(NT[n.tipo]||NT.obs)[0]} <span><b>${esc((NT[n.tipo]||NT.obs)[1])}:</b> ${esc(n.texto)} <small>· ${esc(n.por||'')}</small></span><button title="Apagar" onclick="cl94NotaApagar('${esc(n.id)}')">✕</button></span>`).join('')}</div>` : ''}
+    ${N ? `<div class="cl94-form"><input id="cl94-nt-in" maxlength="160" placeholder="${esc(NT[N.tipo][2])}" onkeydown="if(event.key==='Enter')cl94NotaSalvar();if(event.key==='Escape'){event.stopPropagation();cl94NotaFechar()}"><button class="ok" onclick="cl94NotaSalvar()">${NT[N.tipo][0]} Salvar</button><button class="x" onclick="cl94NotaFechar()">Cancelar</button></div>`
+      : `<div class="cl94-add">${Object.entries(NT).map(([k,[e,n]])=>`<button onclick="cl94NotaAbrir('${k}')"><span>${e}</span>${n}</button>`).join('')}</div>`}</div>`;
+}
+if(typeof pv66FHtml==='function'){
+  const _ficha = pv66FHtml;
+  pv66FHtml = function pv66FHtml(){
+    let h = _ficha.apply(this, arguments);
+    const f = PV66F.d; if(!f || f.erro || !f.v94) return h;
+    try{
+      if(f.vip) h = h.replace('<div class="chips">', '<div class="chips"><span class="cl94-vip">👑 Cliente especial</span>');
+      const a = h.indexOf('<div class="pv66-bx cl93-uc">'), b = a >= 0 ? a : h.indexOf('<div class="pv66-bx"><h4>💳');
+      if(b >= 0) h = h.slice(0, b) + cl94NotasHtml(f) + h.slice(b);
+      if(!CL94.juntos && !CL94.off && !CL94.pedindo) cl94Carregar().then(()=>{ if(PV66F.id && CL94.juntos && Object.keys(CL94.juntos).length) pv66FPintar(); });
+    }catch(e){ console.warn('v94', e); }
+    return h;
+  };
+}
+
+/* ═════════ comanda: anotações + cliente especial + "levam junto" mesmo sem cliente ═════════ */
+const _cmdHtml = cl93CmdHtml;
+cl93CmdHtml = function cl93CmdHtml(){
+  let h = _cmdHtml.apply(this, arguments); if(!h) return h;
+  try{
+    const f = (CL93.fichas[FID.cli.id] || {}).f; if(!f) return h;
+    if(f.vip) h = h.replace('<b>Ofereça pra', '<b>👑 Ofereça pra');
+    const notas = (f.notas || []).slice(0, 4);
+    if(!CL93.fechado && (notas.length || f.vip)){
+      const linha = `<div class="cl94-cn">${f.vip?'👑 <b>Cliente especial:</b> capriche no atendimento. ':''}${notas.map(n=>`${(NT[n.tipo]||NT.obs)[0]} ${esc(n.texto)}`).join(' · ')}</div>`;
+      const a = h.indexOf('<div class="dica">'); if(a >= 0) h = h.slice(0, a) + linha + h.slice(a);
+    }
+  }catch(e){ console.warn('v94', e); }
+  return h;
+};
+function cl94CmdSemCliente(){
+  const el = document.getElementById('pdv-comanda'); if(!el) return;
+  let box = document.getElementById('cl94-cmd');
+  const sem = typeof FID==='undefined' || !FID.cli, car = (typeof PDV!=='undefined' ? PDV.car : []).map(i=>i.id).filter(Boolean);
+  if(!sem || !car.length || !cl93On() || CL94.off){ if(box) box.remove(); return; }
+  if(!CL94.juntos){ if(!CL94.pedindo) cl94Carregar().then(()=>cl94CmdSemCliente()); if(box) box.remove(); return; }
+  const l = cl94Juntos(car, car, PDV.loja, 2);
+  if(!l.length){ if(box) box.remove(); return; }
+  l.forEach(x=>{ CL94.tipoDe[x.p.id] = 'junto'; });
+  if(!box){ const itens = el.querySelector('#pdv-itens'); if(!itens) return; box = document.createElement('div'); box.id = 'cl94-cmd'; box.className = 'cl93-cmd topo'; itens.after(box); }
+  box.innerHTML = `<div class="c93cab" style="cursor:default"><span class="e">🧺</span><b>Quem leva isso também leva</b></div><div class="dica">Ofereça junto. Toque no <b>+</b> pra pôr na comanda.</div>`
+    + l.map((x,i)=>`<div class="cl93-l" style="animation-delay:${i*90}ms" title="${esc(x.motivo)}">${pIco(x.p, 38)}<div class="t"><b>${esc(x.p.nome)}</b><small>${esc(x.motivo)}</small></div><span class="v">${brl2(precoDe(x.p))}</span><button class="c93mais" title="Pôr na comanda" onclick="cl93Por('${esc(x.p.id)}','',this)">+</button></div>`).join('');
+}
+const _cmdPintar = cl93CmdPintar;
+cl93CmdPintar = function cl93CmdPintar(){
+  const r = _cmdPintar.apply(this, arguments);
+  try{ if(!CL94.juntos && !CL94.off && !CL94.pedindo && cl93On()) cl94Carregar().then(()=>{ if(document.getElementById('pdv-comanda') && CL94.juntos && Object.keys(CL94.juntos).length) cl93CmdPintar(); }); cl94CmdSemCliente(); }catch(e){ console.warn('v94', e); }
+  return r;
+};
+
+/* ───────── "Tirar dúvida" ───────── */
+if(typeof AJ46_GUIA!=='undefined'){
+  AJ46_GUIA.splice(7, 0, {id:'reposicao', t:'Chamar a cliente na hora de repor', p:'repor reposicao acabou radar chamar cliente whatsapp pos venda voltar comprar de novo lembrar',
+    s:['No Início, toque em "Pós-venda" e desça até "Hora de repor" (também aparece na tela Clientes).','Ali ficam as clientes cujo produto já deve ter acabado. Toque no nome para abrir a ficha e ver o que ela levou.','Toque em "Mandar": abre o WhatsApp com a mensagem pronta. Ela vai sem o nome do produto.','Se você já falou com ela por outro caminho, toque no ✓.'], ir:'fn:pv66Abrir()', v:''},
+    {id:'anotacoes', t:'Anotar o gosto e o tamanho da cliente', p:'anotar anotacao anotacoes tamanho gosto gosta nao gosta presente observacao ficha cliente lembrar',
+    s:['Abra a ficha da cliente (menu Clientes).','Em "Anotações da equipe", toque no botão do que quer anotar: Tamanho, Ela gosta, Não gosta, Presenteia ou Outro.','Escreva e toque em Salvar. Toda a equipe vê, e a anotação aparece também na comanda quando a cliente for atendida.','Para apagar, toque no ✕ da anotação.'], ir:'fn:cl93Ir()', v:''});
+}
+})();
