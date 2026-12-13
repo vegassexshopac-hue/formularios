@@ -78,6 +78,10 @@ const st = document.createElement('style'); st.textContent = `
 .cl94-vf{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
 .cl94-vf button{border:1.5px solid #eee3e4;background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s,background .2s,border-color .2s}
 .cl94-vf button:hover{transform:translateY(-1px);border-color:#E3101F}.cl94-vf button.on{background:#1C1416;border-color:#1C1416;color:#fff}
+.cl94-vf.quem{align-items:center;margin-top:-4px}.cl94-vf .rot{font-size:12.5px;font-weight:700;color:var(--creme2,#777);margin-right:2px}
+.cl94-vf.quem button{padding:5px 12px 5px 5px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px}.cl94-vf.quem button:first-of-type{padding-left:12px}
+.cl94-vf.quem button i{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#E3101F,#F5B524);color:#fff;font-style:normal;font-weight:800;font-size:11.5px;display:grid;place-items:center}
+.cl94-vf.quem button small{font-weight:700;opacity:.6}.cl94-vf.quem button.on{background:#E3101F;border-color:#E3101F}.cl94-vf.quem button.on i{background:#fff;color:#E3101F}
 .cl94-dia{display:flex;align-items:baseline;gap:10px;margin:14px 2px 8px;padding-bottom:6px;border-bottom:2px solid #f3e2e4}
 .cl94-dia>b{font-size:15px}.cl94-dia span{margin-left:auto;font-size:12.5px;color:var(--creme2,#777)}.cl94-dia span b{color:#B30A17;font-size:14px}
 .cl94-vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -281,7 +285,13 @@ function cl94VendasHtml(){
   const lojas = S.boot?.lojas || {}, loja = k => lojas[k]?.nome || k || '', hoje = hojeISO();
   const F = CL94.fVendas || 'todas';
   const filtros = [['todas','✨','Todas'], ...Object.keys(lojas).map(k=>[k,'🏬','Loja '+loja(k)]), ['online','📲','WhatsApp e site']].filter(([k])=>k==='todas' || todas.some(v=>k==='online' ? v.origem!=='portal' : (v.origem==='portal' && v.loja===k)));
-  const l = todas.filter(v=>F==='todas' ? true : F==='online' ? v.origem!=='portal' : (v.origem==='portal' && v.loja===F));
+  const daLoja = todas.filter(v=>F==='todas' ? true : F==='online' ? v.origem!=='portal' : (v.origem==='portal' && v.loja===F));
+  /* v94f: filtro de quem vendeu (junta com o da loja) */
+  const cont = {}; daLoja.forEach(v=>{ if(v.vendedora) cont[v.vendedora] = (cont[v.vendedora]||0) + 1; });
+  const vends = Object.keys(cont).sort((a,b)=>cont[b]-cont[a] || a.localeCompare(b));
+  if(CL94.fVend && !cont[CL94.fVend]) CL94.fVend = '';
+  const Q = CL94.fVend || '';
+  const l = Q ? daLoja.filter(v=>v.vendedora===Q) : daLoja;
   const ver = CL94.verVendas ? l.slice(0, 80) : l.slice(0, 10);
   const ini = n => String(n||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase();
   const ON = {site:['s','🌐','Site'], kommo:['k','📲','WhatsApp/Insta']};
@@ -305,6 +315,7 @@ function cl94VendasHtml(){
     return `<div class="cl94-dia"><b>${nomeDia(d.data)}</b><span>${doDia.length} ${doDia.length===1?'venda':'vendas'} · <b class="num">${brl2(soma)}</b></span></div><div class="cl94-vg">${d.itens.map(v=>cartao(v, k++)).join('')}</div>`; }).join('');
   return `<div class="cl93-sec"><span style="font-size:19px">🛍️</span><h4>Últimas vendas</h4><small>de toda a equipe</small></div>
     ${filtros.length > 2 ? `<div class="cl94-vf">${filtros.map(([k2,e,n])=>`<button class="${F===k2?'on':''}" onclick="CL94.fVendas='${k2}';CL94.verVendas=false;cl93Pintar()">${e} ${esc(n)}</button>`).join('')}</div>` : ''}
+    ${vends.length > 1 ? `<div class="cl94-vf quem"><span class="rot">Quem vendeu:</span><button class="${!Q?'on':''}" onclick="CL94.fVend='';CL94.verVendas=false;cl93Pintar()">Todas</button>${vends.map(n=>`<button class="${Q===n?'on':''}" onclick="CL94.fVend='${esc(n)}';CL94.verVendas=false;cl93Pintar()"><i>${esc(n[0]||'')}</i>${esc(n)} <small>${cont[n]}</small></button>`).join('')}</div>` : ''}
     ${l.length ? corpo : '<div class="cl93-vazio">Nenhuma venda aqui este mês.</div>'}
     ${!CL94.verVendas && l.length > 10 ? `<button class="cl94-vmais" onclick="CL94.verVendas=true;cl93Pintar()"><i class="ti ti-chevron-down"></i> Ver todas do mês (${l.length})</button>` : ''}`;
 }

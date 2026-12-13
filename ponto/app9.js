@@ -184,7 +184,7 @@ document.write('<script src="app91.js?v=91"><\/script>');
 /* v93: CLIENTES — tela Clientes (menu Vendas + Início), bloco "O que oferecer" na ficha e sugestões na comanda do PDV, montadas pelo histórico de compras + estoque da loja (app93.js; sem servidor novo — usa a ficha do POSVENDA.gs) */
 document.write('<script src="app93.js?v=94c"><\/script>');
 /* v94: CLIENTES, as 7 melhorias — radar de reposição no Pós-venda, anotações da equipe, placar de sugestões que viraram venda, "Como oferecer" (frase pronta + IA), aviso de aniversário, "Levam junto" e selo de cliente especial (app94.js; servidor CLIENTES93.gs) */
-document.write('<script src="app94.js?v=94e"><\/script>');
+document.write('<script src="app94.js?v=94f"><\/script>');
 /* v68: bateu o ponto → continua logada: a tela de sucesso volta para o Início do portal em vez de deslogar (menos na saída do dia) (app68.js; sem servidor) */
 document.write('<script src="app68.js?v=68"><\/script>');
 /* v69: entrada nova — QR Code pausado por enquanto (a equipe bate no computador) e tela de entrada mais intuitiva: passo a passo, cartões grandes com o que cada uma vai fazer agora, lojas ao vivo ao lado (app69.js; sem servidor) */
