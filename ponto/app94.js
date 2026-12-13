@@ -119,7 +119,7 @@ function cl94Carregar(forcar){
   if(CL94.off) return Promise.resolve();
   if(CL94.pedindo) return CL94.pedindo;
   if(!forcar && CL94.em && Date.now() - CL94.em < 10*60e3) return Promise.resolve();
-  CL94.pedindo = cl94Api({op:'inicio'}).then(r=>{ CL94.juntos = r.juntos || {}; CL94.placar = r.placar || null; CL94.em = Date.now(); },
+  CL94.pedindo = cl94Api({op:'inicio'}).then(r=>{ CL94.juntos = r.juntos || {}; CL94.placar = r.placar || null; CL94.em = Date.now(); CL94.cfg = r.cfg || CL94.cfg || null; try{ if(r.cfg && r.cfg.dura) Object.assign(CL93_DURA, r.cfg.dura); }catch(e){} },
     e=>{ if(semServ(e)) CL94.off = true; }).finally(()=>{ CL94.pedindo = null; });
   return CL94.pedindo;
 }
@@ -262,7 +262,7 @@ if(typeof relTela==='function'){
 const _tela = cl93Tela;
 cl93Tela = function cl93Tela(){
   let h = _tela.apply(this, arguments);
-  if(!CL94.off && !CL94.pedindo && (!CL94.placar || !CL94.em || Date.now() - CL94.em > 10*60e3)) cl94Carregar(true).then(()=>cl94PlacarPintar());
+  if(!CL94.off && !CL94.pedindo && (!CL94.placar || !CL94.em || Date.now() - CL94.em > 10*60e3)) cl94Carregar(true).then(()=>{ cl94PlacarPintar(); cl93Pintar(); });
   try{ if(typeof REL!=='undefined' && REL.d && !REL.carregando && Date.now() - REL.em > 5*60e3) relCarregar(true).then(()=>cl93Pintar(), ()=>{}); }catch(e){}
   return h.replace('<div class="cl93-busca">', `<div id="cl94-pl">${cl94PlacarHtml()}</div><div class="cl93-busca">`);
 };
@@ -319,6 +319,7 @@ function cl94VendasHtml(){
     ${l.length ? corpo : '<div class="cl93-vazio">Nenhuma venda aqui este mês.</div>'}
     ${!CL94.verVendas && l.length > 10 ? `<button class="cl94-vmais" onclick="CL94.verVendas=true;cl93Pintar()"><i class="ti ti-chevron-down"></i> Ver todas do mês (${l.length})</button>` : ''}`;
 }
+window.cl94VendasHtml = cl94VendasHtml; window.cl94RadarHtml = cl94RadarHtml; window.cl94PlacarHtml = cl94PlacarHtml;
 const _extras = cl93ExtrasHtml;
 cl93ExtrasHtml = function cl93ExtrasHtml(){
   let h = _extras.apply(this, arguments);
@@ -328,7 +329,8 @@ cl93ExtrasHtml = function cl93ExtrasHtml(){
     const d = typeof REL!=='undefined' ? REL.d : null, a0 = h.indexOf('<div class="cl93-sec"><span style="font-size:19px">🛍️');
     if(d && a0 >= 0){ const f0 = h.indexOf('<div class="cl93-sec">', a0 + 10), fim0 = f0 >= 0 ? f0 : h.length; h = h.slice(0, a0) + h.slice(fim0); }
     const vz = h.indexOf('Procure a cliente ali em cima') >= 0 && h.indexOf('cl93-sec') < 0;
-    const vendas = cl94VendasHtml();
+    /* v95: para a equipe, só mostra depois de saber se a administração deixou (não pisca na tela antes) */
+    const vendas = (!adm() && !CL94.off && (!CL94.cfg || !CL94.cfg.vendas_equipe)) ? '' : cl94VendasHtml();
     if(vendas) h = vz ? vendas : vendas + h;
   }catch(e){ console.warn('v94d', e); }
   if(!radar().length) return h;
@@ -373,7 +375,7 @@ cl93Cartao = function cl93Cartao(x, i, cliId){
       bloco += `<div class="cl94-fala"><small>Você pode falar assim</small>“${esc(cl94Frase(x))}”</div>`;
       if(ia && ia.falas) bloco += ia.falas.map(t=>`<div class="cl94-fala ia"><small>✨ Outra ideia</small>“${esc(t)}”</div>`).join('');
       else if(ia && ia.erro) bloco += `<small class="apagado" style="font-size:12px">${esc(ia.erro)}</small>`;
-      else if(!CL94.off) bloco += `<button class="cl94-ia" ${ia&&ia.carregando?'disabled':''} onclick="cl94Ia('${esc(pid)}',this)">${ia&&ia.carregando?'✨ Pensando…':'✨ Quero mais ideias'}</button>`;
+      else if(!CL94.off && !(CL94.cfg && !CL94.cfg.ia)) bloco += `<button class="cl94-ia" ${ia&&ia.carregando?'disabled':''} onclick="cl94Ia('${esc(pid)}',this)">${ia&&ia.carregando?'✨ Pensando…':'✨ Quero mais ideias'}</button>`;
     }
     const a = h.indexOf('<button class="cl93-add');
     h = a >= 0 ? h.slice(0, a) + bloco + h.slice(a) : h.replace(/<\/div>\s*$/, bloco + '</div>');
@@ -448,7 +450,7 @@ window.cl94EdAbrir = function(){
     <p class="ex">Mude só o que precisa. O que ficar em branco <b>continua como está</b>. Fica registrado quem alterou.</p>
     <label>👤 Nome<input id="ed-nome" maxlength="80" value="${esc(c.nome||f.nome||'')}"></label>
     <label>📱 WhatsApp novo <small>atual: ${esc(f.tel_mask||'sem número')}</small><input id="ed-tel" inputmode="tel" maxlength="20" placeholder="Só se mudou: DDD + número"></label>
-    ${c.tem_nasc && !adm() ? `<div class="trv">🎂 Aniversário: <b>${esc(c.nasc)}</b> <small>já cadastrado · só a administração muda</small></div>`
+    ${c.tem_nasc && !adm() && !f.pode_aniv ? `<div class="trv">🎂 Aniversário: <b>${esc(c.nasc)}</b> <small>já cadastrado · só a administração muda</small></div>`
       : `<label>🎂 Aniversário ${c.tem_nasc?`<small>atual: ${esc(c.nasc)}</small>`:'<small>ainda não tem</small>'}<input id="ed-nasc" inputmode="numeric" maxlength="10" placeholder="dia/mês/ano" oninput="let v=this.value.replace(/\\D/g,'').slice(0,8);this.value=v.length>4?v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4):v.length>2?v.slice(0,2)+'/'+v.slice(2):v"></label>`}
     <label>✉️ E-mail<input id="ed-email" type="email" maxlength="80" value="${esc(c.email||'')}"></label>
     <label>📝 Observação do cadastro<input id="ed-obs" maxlength="200" value="${esc(c.obs||'')}"></label>
@@ -474,7 +476,7 @@ if(typeof pv66FHtml==='function'){
     const f = PV66F.d; if(!f || f.erro || !f.v94b) return h;
     try{
       const a = h.indexOf('<div class="acts">'), b = a >= 0 ? h.indexOf('</div>', a) : -1;
-      if(b >= 0) h = h.slice(0, b) + `<button class="cl94-edb" onclick="cl94EdAbrir()"><i class="ti ti-pencil"></i> Editar cadastro</button>` + h.slice(b);
+      if(b >= 0 && (adm() || f.pode_editar !== 0)) h = h.slice(0, b) + `<button class="cl94-edb" onclick="cl94EdAbrir()"><i class="ti ti-pencil"></i> Editar cadastro</button>` + h.slice(b);
       if((f.alteracoes||[]).length){ const k = h.indexOf('<div class="pv66-bx cl94-nt">'); const linha = `<div class="cl94-alt">✏️ Cadastro alterado: ${f.alteracoes.map(x=>`<span><b>${esc(x.campo)}</b> por ${esc(x.por)} em ${esc(x.quando.slice(8,10)+'/'+x.quando.slice(5,7))}</span>`).join(' · ')} <button onclick="cl94Hist('${esc(f.id)}')">📜 Ver histórico</button></div>`; if(k >= 0) h = h.slice(0, k) + linha + h.slice(k); }
     }catch(e){ console.warn('v94b', e); }
     return h;
@@ -525,6 +527,7 @@ function cl94CmdSemCliente(){
 }
 const _cmdPintar = cl93CmdPintar;
 cl93CmdPintar = function cl93CmdPintar(){
+  if(CL94.cfg && !CL94.cfg.comanda && !adm()){ document.getElementById('cl93-cmd')?.remove(); document.getElementById('cl94-cmd')?.remove(); return; }   /* v95: a administração pode desligar as sugestões na comanda */
   const r = _cmdPintar.apply(this, arguments);
   try{ if(!CL94.juntos && !CL94.off && !CL94.pedindo && cl93On()) cl94Carregar().then(()=>{ if(document.getElementById('pdv-comanda') && CL94.juntos && Object.keys(CL94.juntos).length) cl93CmdPintar(); }); cl94CmdSemCliente(); }catch(e){ console.warn('v94', e); }
   return r;

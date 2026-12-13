@@ -60,7 +60,10 @@ pvFicha_ = function (id) {
    ═══════════════════════════════════════════════════════════════ */
 ABAS.NotasClientes = ['id', 'cliente_id', 'cliente', 'tipo', 'texto', 'por', 'quando', 'ativo'];
 ABAS.SugestoesVendidas = ['id', 'data', 'quando', 'colaboradora_id', 'colaboradora', 'cliente_id', 'venda', 'produto_id', 'produto', 'valor', 'tipo'];
-var CL93_PADRAO = { radar_max: 60, radar_ate: 180, radar_pausa: 30, vip_pct: 10, vip_min: 3, ia_modelo: 'claude-haiku-5-5' };
+var CL93_PADRAO = { radar_max: 60, radar_ate: 180, radar_pausa: 30, radar_recente: 10, vip_pct: 10, vip_min: 3, ia_modelo: 'claude-haiku-5-5',
+  /* v95 (parâmetros na Administração): quanto dura cada tipo de produto (dias) e o que a equipe pode */
+  dura_lubrificante: 45, dura_excitante: 45, dura_retardante: 45, dura_massagem: 60, dura_perfume: 60, dura_higienizador: 90, dura_preservativo: 30,
+  comanda: 1, vendas_equipe: 1, editar_equipe: 1, aniv_equipe: 0, ia: 1 };
 CONFIG_PADRAO.push(['clientes', JSON.stringify(CL93_PADRAO), 'Clientes (JSON): radar_max = tamanho da lista de reposição · radar_ate = até quantos dias · radar_pausa = dias sem chamar de novo · vip_pct = % das que mais compram · vip_min = mínimo de compras · ia_modelo']);
 function cl93Cfg_() { var c = cfgJson_('clientes', {}) || {}, o = {}; for (var k in CL93_PADRAO) o[k] = (c[k] != null && c[k] !== '') ? (typeof CL93_PADRAO[k] === 'number' ? (isNaN(Number(c[k])) ? CL93_PADRAO[k] : Number(c[k])) : String(c[k])) : CL93_PADRAO[k]; return o; }
 
@@ -76,6 +79,7 @@ var CL93_FAM = [
   ['massagem', /massag|\bvela\b|oleo|beijav|comest|bolinha|capsula|calda|gel /]
 ];
 var CL93_DURA = { lubrificante: 45, excitante: 45, retardante: 45, massagem: 60, perfume: 60, higienizador: 90, preservativo: 30 };
+function cl93Dura_(rc) { var o = {}; for (var f in CL93_DURA) { var v = Number(rc['dura_' + f]); o[f] = v >= 7 && v <= 365 ? Math.round(v) : CL93_DURA[f]; } return o; }
 function cl93Fam_(nome, cat) {
   var t = ' ' + norm_(String(nome || '') + ' ' + String(cat || '')).replace(/[^a-z0-9]+/g, ' ') + ' ';
   for (var i = 0; i < CL93_FAM.length; i++) if (CL93_FAM[i][1].test(t)) return CL93_FAM[i][0];
@@ -85,7 +89,7 @@ function cl93SitePago_(v) { return !/cancel|void|refund/i.test(String(v.status |
 
 /* ═════════ 1) radar de reposição ═════════ */
 function cl93Radar_() {
-  var hoje = hoje_(), rc = cl93Cfg_();
+  var hoje = hoje_(), rc = cl93Cfg_(), DURA = cl93Dura_(rc);
   var cl = ler_('Clientes').filter(function (c) { return c.ativo !== 'NÃO' && /^\d{10,11}$/.test(fidTel_(c.tel)); });
   var cat = {}; ler_('Produtos').forEach(function (p) { cat[p.id] = p; });
   var porCli = {}, porTel = {};
@@ -104,17 +108,17 @@ function cl93Radar_() {
       data = String(data).slice(0, 10); if (data > ultimaCompra) { ultimaCompra = data; ultVend = v; }
       (itens || []).forEach(function (i) {
         var p = cat[i.id || i.produto_id] || null, nome = p ? p.nome : i.nome, f = cl93Fam_(nome, p ? p.categoria : i.cat);
-        if (!CL93_DURA[f]) return;
+        if (!DURA[f]) return;
         var o = fams[f] || (fams[f] = { dias: {}, ult: '', nome: '' });
         o.dias[data] = 1; if (data >= o.ult) { o.ult = data; o.nome = nome; }
       });
     };
     (porCli[c.id] || []).forEach(function (v) { ver(v.data, fidJson_(v.itens, []), v); });
     (porTel[fidTel_(c.tel)] || []).forEach(function (v) { ver(v.data || v.criada_em, fidJson_(v.itens, []), null); });
-    if (ultimaCompra && relDias_(ultimaCompra, hoje) < 10) return;                 // acabou de comprar: é pós-venda, não reposição
+    if (ultimaCompra && relDias_(ultimaCompra, hoje) < rc.radar_recente) return;                 // acabou de comprar: é pós-venda, não reposição
     var melhor = null;
     for (var f in fams) {
-      var o = fams[f], ds = Object.keys(o.dias).sort(), dias = relDias_(o.ult, hoje), ritmo = CL93_DURA[f];
+      var o = fams[f], ds = Object.keys(o.dias).sort(), dias = relDias_(o.ult, hoje), ritmo = DURA[f];
       if (ds.length >= 2) ritmo = Math.max(15, Math.min(180, Math.round(relDias_(ds[0], o.ult) / (ds.length - 1))));
       if (dias < Math.max(20, ritmo * 0.8) || dias > rc.radar_ate) continue;
       if (feitos[c.id + '|' + f + '|' + o.ult]) continue;
@@ -215,6 +219,7 @@ function cl93Fala_(req) {
   var tipo = String(req.tipo || '').replace(/[^a-z]/g, '').slice(0, 12), n = Math.max(0, Math.min(5, Math.round(Number(req.n) || 0)));
   var chaveCache = 'cl93fala|' + cat.id + '|' + tipo + '|' + n, cache = null;
   try { cache = CacheService.getScriptCache(); var g = cache.get(chaveCache); if (g) return { ok: true, falas: JSON.parse(g), cache: 1 }; } catch (e) {}
+  if (!cl93Cfg_().ia) throw new Error('As ideias com IA estão desligadas pela administração.');
   var chave = estChaveIA_(); if (!chave) throw new Error('A IA ainda não foi ligada no portal (Administração › Estoque › IA).');
   var motivo = String(req.motivo || '').slice(0, 300);
   var prompt = 'Você treina vendedoras de uma sex shop brasileira (Las Vegas Sex Shop, Acre). Atendimento acolhedor, natural, sem vulgaridade e sem pressão.\n'
@@ -292,7 +297,8 @@ relLista_ = function () {
    Toda mudança fica registrada na aba ClientesHistorico (campo, antes, depois, quem, quando). */
 ABAS.ClientesHistorico = ['id', 'cliente_id', 'cliente', 'campo', 'antes', 'depois', 'por', 'quando'];
 function cl93Cadastro_(req, por, admin) {
-  var x = req.cliente || {};
+  var x = req.cliente || {}, rc = cl93Cfg_();
+  if (!admin && !rc.editar_equipe) throw new Error('A edição do cadastro pela equipe está desligada. Fale com a administração.');
   return fidTrava_(function () {
     var todas = ler_('Clientes'), c = todas.filter(function (y) { return y.id === String(req.cliente_id || '') && y.ativo !== 'NÃO'; })[0];
     if (!c) throw new Error('Cliente não encontrada');
@@ -306,7 +312,7 @@ function cl93Cadastro_(req, por, admin) {
     }
     if (x.nascimento != null && String(x.nascimento).trim()) {
       var n = fidNasc_(x.nascimento); if (!n) throw new Error('Data de aniversário inválida: use dia/mês/ano');
-      if (c.nascimento && c.nascimento !== n && !admin) throw new Error('O aniversário dela já está cadastrado. Para mudar, fale com a administração.');
+      if (c.nascimento && c.nascimento !== n && !admin && !rc.aniv_equipe) throw new Error('O aniversário dela já está cadastrado. Para mudar, fale com a administração.');
       troca('nascimento', n);
     }
     if (x.email != null) troca('email', String(x.email).trim().slice(0, 80));
@@ -344,10 +350,75 @@ pvFicha_ = function (id) {
     var N = { nome: 'Nome', tel: 'WhatsApp', nascimento: 'Aniversário', email: 'E-mail', obs: 'Observação' };
     f.alteracoes = ler_('ClientesHistorico').filter(function (h) { return h.cliente_id === f.id; }).slice(-4).reverse()
       .map(function (h) { return { campo: N[h.campo] || h.campo, por: String(h.por || '').split(' ')[0], quando: String(h.quando || '').slice(0, 10) }; });
+    var rcf = cl93Cfg_(); f.pode_editar = rcf.editar_equipe ? 1 : 0; f.pode_aniv = rcf.aniv_equipe ? 1 : 0;
     f.v94b = true;
   } catch (e) {}
   return r;
 };
+
+/* ═════════ v95 (12/12/2026): Clientes na ADMINISTRAÇÃO — painel detalhado + parâmetros ═════════
+   Pedido da Madu: "faltou colocar o botão clientes na administração, só que bem mais detalhado, com parâmetros e tudo mais". */
+function cl93CfgPublico_() { var rc = cl93Cfg_(); return { dura: cl93Dura_(rc), comanda: rc.comanda ? 1 : 0, vendas_equipe: rc.vendas_equipe ? 1 : 0, editar_equipe: rc.editar_equipe ? 1 : 0, aniv_equipe: rc.aniv_equipe ? 1 : 0, ia: rc.ia ? 1 : 0 }; }
+var CL93_LIMITES = { radar_max: [5, 300], radar_ate: [30, 730], radar_pausa: [0, 180], radar_recente: [0, 60], vip_pct: [1, 50], vip_min: [1, 20],
+  dura_lubrificante: [7, 365], dura_excitante: [7, 365], dura_retardante: [7, 365], dura_massagem: [7, 365], dura_perfume: [7, 365], dura_higienizador: [7, 365], dura_preservativo: [7, 365] };
+function cl93CfgSalvar_(req, por) {
+  var x = req.cfg || {}, atual = cfgJson_('clientes', {}) || {}, mud = [];
+  if (req.padrao) { setCfg_('clientes', JSON.stringify(CL93_PADRAO)); log_(por, 'parâmetros de clientes', 'voltou ao padrão'); return { ok: true, cfg: cl93Cfg_() }; }
+  for (var k in CL93_LIMITES) if (x[k] != null && x[k] !== '') {
+    var v = Math.round(Number(x[k])), lim = CL93_LIMITES[k];
+    if (isNaN(v) || v < lim[0] || v > lim[1]) throw new Error('Valor fora do limite em "' + k + '": use de ' + lim[0] + ' a ' + lim[1]);
+    if (Number(cl93Cfg_()[k]) !== v) mud.push(k + '=' + v); atual[k] = v;
+  }
+  ['comanda', 'vendas_equipe', 'editar_equipe', 'aniv_equipe', 'ia'].forEach(function (k2) { if (x[k2] != null) { var b = (x[k2] === true || x[k2] === 1 || x[k2] === '1') ? 1 : 0; if ((cl93Cfg_()[k2] ? 1 : 0) !== b) mud.push(k2 + '=' + b); atual[k2] = b; } });
+  setCfg_('clientes', JSON.stringify(atual));
+  if (mud.length) log_(por, 'parâmetros de clientes', mud.join(' · '));
+  return { ok: true, cfg: cl93Cfg_(), mudou: mud.length };
+}
+function cl93Menos_(iso, dias) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - dias); return d.toISOString().slice(0, 10); }
+function cl93Painel_() {
+  var hoje = hoje_(), mes = hoje.slice(0, 7), rc = cl93Cfg_();
+  var clientes = ler_('Clientes').filter(function (c) { return c.ativo !== 'NÃO'; }), nome = {};
+  clientes.forEach(function (c) { nome[c.id] = c.nome; });
+  var vendas = ler_('VendasPDV').filter(function (v) { return v.status !== 'cancelada' && /^\d{4}-\d{2}-\d{2}/.test(v.data || ''); });
+  var por = {}, V = function (id, n) { return por[id] || (por[id] = { id: id, nome: String(n || '').split(' ')[0], vendas: 0, total: 0, identificadas: 0, sug: 0, sug_valor: 0, notas: 0, contatos: 0, cadastros: 0 }); };
+  var gasto = {}, compras = {}, ultima = {}, doMes = 0, identMes = 0, totalMes = 0;
+  vendas.forEach(function (v) {
+    if (v.cliente_id) { gasto[v.cliente_id] = (gasto[v.cliente_id] || 0) + (Number(v.total) || 0); compras[v.cliente_id] = (compras[v.cliente_id] || 0) + 1; if (!ultima[v.cliente_id] || v.data > ultima[v.cliente_id]) ultima[v.cliente_id] = String(v.data).slice(0, 10); }
+    if (String(v.data).slice(0, 7) !== mes) return;
+    doMes++; totalMes += Number(v.total) || 0; var o = V(v.colaboradora_id, v.colaboradora); o.vendas++; o.total += Number(v.total) || 0;
+    if (v.cliente_id) { identMes++; o.identificadas++; }
+  });
+  var comCompra = Object.keys(compras), ord = comCompra.slice().sort(function (a, b) { return gasto[b] - gasto[a]; });
+  var corte = Math.max(1, Math.ceil(ord.length * rc.vip_pct / 100)), especiais = ord.slice(0, corte).filter(function (id) { return compras[id] >= rc.vip_min; }).length;
+  var d30 = cl93Menos_(hoje, 30), d90 = cl93Menos_(hoje, 90);
+  var canc = {}; ler_('VendasPDV').forEach(function (v) { if (v.status === 'cancelada') canc[v.id] = 1; });
+  var tipos = {}, prods = {}, ultimas = [], sugN = 0, sugV = 0;
+  ler_('SugestoesVendidas').forEach(function (s) {
+    if (canc[s.venda] || String(s.data).slice(0, 7) !== mes) return;
+    var val = Number(s.valor) || 0, o = V(s.colaboradora_id, s.colaboradora); o.sug++; o.sug_valor += val; sugN++; sugV += val;
+    var t = tipos[s.tipo] || (tipos[s.tipo] = { n: 0, valor: 0 }); t.n++; t.valor += val;
+    var p = prods[s.produto] || (prods[s.produto] = { produto: s.produto, n: 0, valor: 0 }); p.n++; p.valor += val;
+    ultimas.push({ quando: String(s.quando || s.data).slice(0, 16), vendedora: String(s.colaboradora || '').split(' ')[0], produto: s.produto, valor: fidR2_(val), tipo: s.tipo, cliente_id: s.cliente_id || '', cliente: nome[s.cliente_id] || '' });
+  });
+  var porNome = {}; Object.keys(por).forEach(function (k) { porNome[por[k].nome] = por[k]; });
+  var acha = function (quem) { var n = String(quem || '').split(' ')[0]; return porNome[n] || null; };
+  var notasMes = 0; ler_('NotasClientes').forEach(function (n) { if (n.ativo === 'NÃO' || String(n.quando).slice(0, 7) !== mes) return; notasMes++; var o = acha(n.por); if (o) o.notas++; });
+  var contMes = {}; ler_('Contatos').forEach(function (r) { if (String(r.data).slice(0, 7) !== mes) return; contMes[r.tipo] = (contMes[r.tipo] || 0) + 1; var o = acha(r.por); if (o) o.contatos++; });
+  var altMes = 0; ler_('ClientesHistorico').forEach(function (h) { if (String(h.quando).slice(0, 7) !== mes) return; altMes++; var o = acha(h.por); if (o) o.cadastros++; });
+  var radar = []; try { radar = cl93Radar_(); } catch (e) {}
+  var equipe = Object.keys(por).map(function (k) { var o = por[k]; o.total = fidR2_(o.total); o.sug_valor = fidR2_(o.sug_valor); return o; }).sort(function (a, b) { return b.total - a.total; });
+  return {
+    mes: mes,
+    clientes: { total: clientes.length, com_whats: clientes.filter(function (c) { return /^\d{10,11}$/.test(fidTel_(c.tel)); }).length, com_aniversario: clientes.filter(function (c) { return /^\d{4}-\d{2}-\d{2}$/.test(c.nascimento || ''); }).length,
+      novas_mes: clientes.filter(function (c) { return String(c.criado_em || '').slice(0, 7) === mes; }).length, com_compra: comCompra.length,
+      ativas_30: comCompra.filter(function (id) { return ultima[id] >= d30; }).length, recorrentes: comCompra.filter(function (id) { return compras[id] >= 2; }).length,
+      sumidas: comCompra.filter(function (id) { return ultima[id] < d90; }).length, especiais: especiais },
+    vendas: { mes: doMes, identificadas: identMes, total: fidR2_(totalMes) },
+    sugestoes: { n: sugN, valor: fidR2_(sugV), tipos: tipos, produtos: Object.keys(prods).map(function (k) { return prods[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 8), ultimas: ultimas.reverse().slice(0, 25) },
+    equipe: equipe, contatos: contMes, notas_mes: notasMes, alteracoes_mes: altMes, radar: radar.length,
+    top: ord.slice(0, 15).map(function (id) { return { id: id, nome: nome[id] || '(cadastro apagado)', compras: compras[id], gasto: fidR2_(gasto[id]), ticket: fidR2_(gasto[id] / compras[id]), ultima: ultima[id] }; })
+  };
+}
 
 /* ═════════ ações ═════════ */
 function cl93Acao_(req, por, eid) {
@@ -361,7 +432,9 @@ function cl93Acao_(req, por, eid) {
   if (op === 'placar') return { ok: true, placar: cl93Placar_(eid) };
   if (op === 'fala') return cl93Fala_(req);
   if (op === 'juntos') return { ok: true, juntos: cl93Juntos_() };
-  if (op === 'inicio') return { ok: true, placar: cl93Placar_(eid), juntos: cl93Juntos_() };
+  if (op === 'inicio') return { ok: true, placar: cl93Placar_(eid), juntos: cl93Juntos_(), cfg: cl93CfgPublico_() };
+  if (op === 'painel') { if (eid) throw new Error('Só a administração'); return { ok: true, painel: cl93Painel_(), cfg: cl93Cfg_(), padrao: CL93_PADRAO }; }
+  if (op === 'cfg_salvar') { if (eid) throw new Error('Só a administração'); return cl93CfgSalvar_(req, por); }
   throw new Error('Ação desconhecida');
 }
 var _cl93Rodar = rodar_;
