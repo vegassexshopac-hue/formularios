@@ -318,6 +318,22 @@ function cl93Cadastro_(req, por, admin) {
     return { ok: true, mudou: mud.length, campos: mud.map(function (m) { return m.campo; }) };
   });
 }
+/* v94d: histórico completo das alterações de cadastro (quem, quando, o que era e o que ficou).
+   A equipe vê o WhatsApp mascarado; a administração vê tudo e pode pedir o de todas as clientes (sem cliente_id). */
+function cl93Alteracoes_(cliId, admin) {
+  var N = { nome: 'Nome', tel: 'WhatsApp', nascimento: 'Aniversário', email: 'E-mail', obs: 'Observação' };
+  var fmt = function (campo, v) {
+    v = String(v || ''); if (!v) return '(vazio)';
+    if (campo === 'tel') return admin ? v : fidMascara_(v);
+    if (campo === 'nascimento' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v.slice(8, 10) + '/' + v.slice(5, 7) + (admin ? '/' + v.slice(0, 4) : '');
+    return v;
+  };
+  cliId = String(cliId || '');
+  if (!cliId && !admin) throw new Error('Faltou a cliente');
+  return ler_('ClientesHistorico').filter(function (h) { return !cliId || h.cliente_id === cliId; }).slice(-200).reverse().map(function (h) {
+    return { cliente_id: h.cliente_id, cliente: h.cliente, campo: N[h.campo] || h.campo, antes: fmt(h.campo, h.antes), depois: fmt(h.campo, h.depois), por: h.por, quando: String(h.quando || '').slice(0, 16) };
+  });
+}
 var _cl94bFicha = pvFicha_;
 pvFicha_ = function (id) {
   var r = _cl94bFicha(id), f = r && r.ficha;
@@ -337,6 +353,7 @@ pvFicha_ = function (id) {
 function cl93Acao_(req, por, eid) {
   var op = req.op;
   if (op === 'cadastro') return cl93Cadastro_(req, por, !eid);
+  if (op === 'alteracoes') return { ok: true, alteracoes: cl93Alteracoes_(req.cliente_id, !eid) };
   if (op === 'radar_zap') return cl93RadarZap_(req, por);
   if (op === 'radar_feito') return cl93RadarFeito_(req, por);
   if (op === 'nota') return cl93Nota_(req, por);

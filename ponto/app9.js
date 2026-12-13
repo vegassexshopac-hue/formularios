@@ -174,7 +174,7 @@ document.write('<script src="app64.js?v=64b"><\/script>');
 /* v65: Relatórios no WhatsApp — relatório do dia quando o último caixa fecha + aviso a cada ponto, para Madu e Matheus; colaboradoras prontas para ligar (Comunicação › Relatórios, perfil Matheus) (app65.js; servidor RELATORIO.gs) */
 document.write('<script src="app65.js?v=65"><\/script>');
 /* v66: Pós-venda — botão no Início, busca de qualquer cliente, lista de quem comprou há 2–7 dias e botão em Minhas vendas; abre o WhatsApp com mensagem pronta e registra quem chamou (app66.js; servidor POSVENDA.gs) */
-document.write('<script src="app66.js?v=66b"><\/script>');
+document.write('<script src="app66.js?v=94d"><\/script>');
 /* v67: Etiquetas — botão "Imprimir etiquetas" no Início: bipa ou procura o produto, vê a etiqueta na tela (nome, preço, código de barras) e imprime no rolo 40×40 da impressora térmica; entradas de mercadoria viram etiquetas com um toque; botão na ficha do produto (app67.js; sem servidor) */
 document.write('<script src="app67.js?v=90"><\/script>');
 /* v90b: Etiquetas na NIIMBOT por Bluetooth — escolher a impressora na tela de etiquetas, conectar e imprimir direto (Chrome Android/PC); iPhone salva imagens para o app NIIMBOT (app90.js + niimbot.js; sem servidor) */
@@ -184,7 +184,7 @@ document.write('<script src="app91.js?v=91"><\/script>');
 /* v93: CLIENTES — tela Clientes (menu Vendas + Início), bloco "O que oferecer" na ficha e sugestões na comanda do PDV, montadas pelo histórico de compras + estoque da loja (app93.js; sem servidor novo — usa a ficha do POSVENDA.gs) */
 document.write('<script src="app93.js?v=94c"><\/script>');
 /* v94: CLIENTES, as 7 melhorias — radar de reposição no Pós-venda, anotações da equipe, placar de sugestões que viraram venda, "Como oferecer" (frase pronta + IA), aviso de aniversário, "Levam junto" e selo de cliente especial (app94.js; servidor CLIENTES93.gs) */
-document.write('<script src="app94.js?v=94c"><\/script>');
+document.write('<script src="app94.js?v=94d"><\/script>');
 /* v68: bateu o ponto → continua logada: a tela de sucesso volta para o Início do portal em vez de deslogar (menos na saída do dia) (app68.js; sem servidor) */
 document.write('<script src="app68.js?v=68"><\/script>');
 /* v69: entrada nova — QR Code pausado por enquanto (a equipe bate no computador) e tela de entrada mais intuitiva: passo a passo, cartões grandes com o que cada uma vai fazer agora, lojas ao vivo ao lado (app69.js; sem servidor) */

@@ -60,7 +60,7 @@
 
 `; document.head.appendChild(st); })();
 
-const PV66 = { q:'', res:null, t:null, esperando:false, falhou:false, filtro:'minhas', feitos:new Set(), ok:new Set() };
+const PV66 = { q:'', res:null, t:null, esperando:false, falhou:false, filtro:'todas', feitos:new Set(), ok:new Set() };
 const pv66Admin = () => S.tela==='admin' && !!S.adm;
 const pv66Eu = () => { try{ return primeiroNome(S.sess.dados.colaboradora.nome); }catch(e){ return ''; } };
 function pv66Lista(){ return (typeof REL!=='undefined' && REL.d && REL.d.posvenda) || []; }
