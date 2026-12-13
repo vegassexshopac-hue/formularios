@@ -397,20 +397,32 @@ function cl93ExtrasHtml(){
   const rec = LS.get(cl93RecKey(), []) || [], d = typeof REL!=='undefined' ? REL.d : null, eu = S.sess?.eid;
   let h = '';
   if(rec.length) h += `<div class="cl93-sec"><span style="font-size:19px">🕘</span><h4>Vistas por último</h4></div><div class="cl93-rec">${rec.map((c,i)=>`<button style="animation-delay:${i*40}ms" onclick="pv66Ficha('${esc(c.id)}')">${esc(c.nome)}</button>`).join('')}</div>`;
-  if(!d){ if(typeof relCarregar==='function' && !REL.carregando) relCarregar().then(()=>cl93Pintar(), ()=>{}); return h + `<div class="cl93-sec"><span style="font-size:19px">🛍️</span><h4>Suas clientes da semana</h4></div><div class="cl93-lista"><div class="cl93-sk"></div><div class="cl93-sk"></div></div>`; }
+  if(!d){
+    /* v94c: espera o carregamento que já estiver em andamento (antes ficava no "carregando" para sempre quando a
+       lista tinha começado a carregar no Início) e, se falhar, mostra "Tentar de novo" em vez de ficar piscando */
+    if(CL93.relFalhou) return h + `<div class="cl93-vazio" style="margin-top:14px">Não deu para carregar as listas agora. <button class="btn p" onclick="CL93.relFalhou=false;cl93Pintar()">Tentar de novo</button><br><small>A busca ali em cima funciona normalmente.</small></div>`;
+    if(typeof relCarregar==='function' && !CL93.relEsperando){
+      CL93.relEsperando = true;
+      const fim = () => { CL93.relEsperando = false; if(!REL.d) CL93.relFalhou = true; cl93Pintar(); };
+      let p; try{ p = relCarregar(); }catch(e){ p = null; }
+      if(p && p.then) p.then(fim, fim); else { const t = setInterval(()=>{ if(!REL.carregando){ clearInterval(t); fim(); } }, 400); }
+      setTimeout(()=>{ if(CL93.relEsperando && !REL.d){ CL93.relEsperando = false; CL93.relFalhou = true; cl93Pintar(); } }, 30000);
+    }
+    return h + `<div class="cl93-sec"><span style="font-size:19px">🛍️</span><h4>Suas clientes da semana</h4><small>carregando…</small></div><div class="cl93-lista"><div class="cl93-sk"></div><div class="cl93-sk"></div></div>`;
+  }
   const minhas = (d.posvenda||[]).filter(x=>x.colaboradora_id===eu), semana = minhas.length ? minhas : (d.posvenda||[]);
   if(semana.length) h += `<div class="cl93-sec"><span style="font-size:19px">🛍️</span><h4>${minhas.length?'Suas clientes da semana':'Compraram na loja esta semana'}</h4><small>abra a ficha antes de chamar no pós-venda</small></div>
     <div class="cl93-lista">${semana.slice(0, 9).map((x,i)=>cl93Cli(x, i, `Comprou ${x.dias===0?'hoje':x.dias===1?'ontem':'há '+x.dias+' dias'}${minhas.length?'':' com '+esc(x.vendedora||'—')}${x.cashback?` · 💸 ${brl2(x.cashback.saldo)}`:''}`)).join('')}</div>`;
   const aniv = d.aniversarios||[];
   if(aniv.length) h += `<div class="cl93-sec"><span style="font-size:19px">🎂</span><h4>Aniversariantes</h4><small>veja do que ela gosta antes de dar os parabéns</small></div>
     <div class="cl93-lista">${aniv.slice(0, 6).map((x,i)=>cl93Cli(x, i, x.dias===0?'🎉 É hoje!':x.dias===1?'Amanhã':`Daqui a ${x.dias} dias (${ddmm(x.data)})`)).join('')}</div>`;
-  if(!h) h = `<div class="cl93-vazio" style="margin-top:14px">Procure uma cliente ali em cima pra começar ✨</div>`;
+  if(!h) h = `<div class="cl93-vazio" style="margin-top:14px">👆 <b>Procure a cliente ali em cima</b> e toque no nome dela.<br>A ficha abre com o <b>histórico de compras</b> (loja e site), o que oferecer e as anotações.</div>`;
   return h;
 }
 function cl93Tela(){
   return `<div class="cl93"><div class="cl93-hero"><h2>Clientes</h2><p>Conheça a cliente antes de oferecer: o que ela já levou, do que gosta e o que faz sentido oferecer hoje.</p>
       <div class="cl93-passos"><div><span class="n">1</span><span><b>Procure</b>pelo nome ou final do WhatsApp</span></div><div><span class="n">2</span><span><b>Abra a ficha</b>compras, gostos e fidelidade</span></div><div><span class="n">3</span><span><b>Ofereça</b>o portal sugere e explica o porquê</span></div></div></div>
-    <div class="cl93-busca"><i class="ti ti-search"></i><input id="cl93-q" type="search" autocomplete="off" placeholder="Nome da cliente ou final do WhatsApp" value="${esc(CL93.q)}" oninput="cl93Buscar(this.value)"></div>
+    <div class="cl93-busca"><i class="ti ti-search"></i><input id="cl93-q" type="search" autocomplete="off" placeholder="Digite o nome da cliente para ver o histórico de compras" value="${esc(CL93.q)}" oninput="cl93Buscar(this.value)"></div>
     <div id="cl93-res">${cl93ResHtml()}</div><div id="cl93-extras">${cl93ExtrasHtml()}</div></div>`;
 }
 function cl93Pintar(){

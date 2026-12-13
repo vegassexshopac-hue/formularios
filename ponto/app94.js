@@ -237,7 +237,7 @@ cl93ExtrasHtml = function cl93ExtrasHtml(){
   const h = _extras.apply(this, arguments);
   if(CL93.q.trim() || !radar().length) return h;
   const bloco = `<div class="cl94-radar" data-max="5">${cl94RadarHtml(5)}</div>`;
-  if(h.indexOf('pra começar') >= 0 && h.indexOf('cl93-sec') < 0) return bloco;
+  if(h.indexOf('Procure a cliente ali em cima') >= 0 && h.indexOf('cl93-sec') < 0) return bloco;
   const a = h.indexOf('<div class="cl93-sec"><span style="font-size:19px">🛍️');
   return a >= 0 ? h.slice(0, a) + bloco + h.slice(a) : h + bloco;
 };
