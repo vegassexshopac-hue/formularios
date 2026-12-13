@@ -75,11 +75,32 @@ const st = document.createElement('style'); st.textContent = `
 .cl94-ed .trv{background:#fff7e3;border:1px dashed #ecd9a6;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}
 .cl94-ed .sv{width:100%;border:0;border-radius:14px;background:linear-gradient(120deg,#B30A17,#E3101F);color:#fff;font:inherit;font-weight:800;font-size:15.5px;padding:13px;cursor:pointer;margin-top:4px;transition:transform .12s}
 .cl94-ed .sv:active{transform:scale(.97)}.cl94-ed .sv[disabled]{opacity:.6}
-.cl94-vs{background:#fff;border:1px solid #f0e6e7;border-radius:16px;padding:2px 12px}
-.cl94-vs .cl93-c:first-child{border-top:0}
-.cl94-v .l1 b{font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cl94-v .l1 b.lk{text-decoration:underline dotted 1.5px;text-underline-offset:3px}.cl94-v .l1 b.sem{color:var(--creme3,#999);font-weight:600}
-.cl94-v.abre{cursor:pointer;transition:background .15s}.cl94-v.abre:hover{background:#fff8f8}
+.cl94-vf{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.cl94-vf button{border:1.5px solid #eee3e4;background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s,background .2s,border-color .2s}
+.cl94-vf button:hover{transform:translateY(-1px);border-color:#E3101F}.cl94-vf button.on{background:#1C1416;border-color:#1C1416;color:#fff}
+.cl94-dia{display:flex;align-items:baseline;gap:10px;margin:14px 2px 8px;padding-bottom:6px;border-bottom:2px solid #f3e2e4}
+.cl94-dia>b{font-size:15px}.cl94-dia span{margin-left:auto;font-size:12.5px;color:var(--creme2,#777)}.cl94-dia span b{color:#B30A17;font-size:14px}
+.cl94-vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:820px){.cl94-vg{grid-template-columns:minmax(0,1fr)}}
+.cl94-vc{background:#fff;border:1px solid #f0e6e7;border-radius:18px;padding:12px 13px;display:flex;flex-direction:column;gap:9px;min-width:0;animation:cl93Sobe .35s both;transition:transform .15s,box-shadow .15s,border-color .15s}
+.cl94-vc.abre{cursor:pointer}.cl94-vc.abre:hover{transform:translateY(-3px);box-shadow:0 12px 24px -14px rgba(227,16,31,.45);border-color:#f3b7bd}.cl94-vc.abre:active{transform:scale(.985)}
+.cl94-vc .cab{display:flex;gap:10px;align-items:center;min-width:0}
+.cl94-vc .av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#E3101F,#F5B524);color:#fff;font-weight:800;font-size:14.5px;display:grid;place-items:center;flex:none}
+.cl94-vc.anon .av{background:#e9e4e4;color:#9a8f91}.cl94-vc.anon .q>b{color:#9a8f91;font-weight:600}
+.cl94-vc .q{flex:1;min-width:0}.cl94-vc .q>b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl94-vc .q small{display:block;font-size:12.5px;color:var(--creme2,#777);line-height:1.5}
+.cl94-vc .q small b{color:#1C1416}
+.cl94-vc .tg{font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 8px;white-space:nowrap}.cl94-vc .tg.s{background:#e6f0ff;color:#1d4ed8}.cl94-vc .tg.k{background:#eef3ff;color:#3355aa}
+.cl94-vc .tot{text-align:right;flex:none}.cl94-vc .tot b{display:block;font-size:17px;color:#B30A17;white-space:nowrap}.cl94-vc .tot small{font-size:11.5px;color:var(--creme2,#777)}
+.cl94-vc .fotos{display:flex;gap:6px;flex-wrap:wrap}
+.cl94-vc .th{position:relative;display:inline-flex;width:46px;height:46px;flex:none}
+.cl94-vc .th .pf,.cl94-vc .th .pf-emo{border-radius:12px;box-shadow:0 0 0 1px #f0e6e7}
+.cl94-vc .th i{position:absolute;right:-4px;top:-5px;background:#1C1416;color:#fff;font-style:normal;font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 6px;border:2px solid #fff}
+.cl94-vc .th.mais{background:#f6f1f1;border-radius:12px;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#7a6d6f}
+.cl94-vc .nomes{font-size:12.5px;color:#4a4244;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cl94-vc .ir{font-size:12.5px;font-weight:700;color:#B30A17;display:flex;align-items:center;gap:3px;margin-top:auto}
+.cl94-vmais{width:100%;margin-top:12px;border:1.5px dashed #e3cfd2;background:#fff;border-radius:14px;padding:11px;font:inherit;font-weight:800;font-size:14px;color:#B30A17;cursor:pointer;transition:transform .12s,background .2s}
+.cl94-vmais:hover{background:#fff5f6;transform:translateY(-1px)}
 .cl94-cn{font-size:12px;line-height:1.4;color:#4a3a12;background:#fff;border:1px dashed #ecd9a6;border-radius:10px;padding:5px 8px;margin:2px 0 6px}
 `; document.head.appendChild(st);
 
@@ -253,21 +274,39 @@ function cl94Vendas(){
       origem:'site', loja:'', cliente:v.cliente||'', cliente_id:'', vendedora:'', total:Number(v.total)||0, numero:v.numero, itens:(v.itens||[]).map(i=>({id:i.produto_id||'', nome:i.nome||'', qtd:Number(i.qtd)||1}))}); }); }catch(e){}
   return l.filter(v=>/^\d{4}-\d{2}-\d{2}/.test(v.data)).sort((a,b)=>a.quando<b.quando?1:a.quando>b.quando?-1:0);
 }
+/* v94e: layout novo das Últimas vendas — filtro por loja (botões), separado por dia com o total do dia,
+   cartões em 2 colunas no computador, bolinha com as iniciais, fotos maiores e total em destaque. */
 function cl94VendasHtml(){
-  const l = cl94Vendas(); if(!l.length) return '';
-  const loja = k => S.boot?.lojas?.[k]?.nome || k || '', hoje = hojeISO();
-  const TG = {site:['s','🌐 Site'], kommo:['k','WhatsApp/Insta'], portal:['l','🏬 Loja']};
-  const ver = CL94.verVendas ? l.slice(0, 60) : l.slice(0, 10);
-  const linha = (v, i) => { const [cl, tx] = TG[v.origem] || TG.portal, it = v.itens.slice(0, 4), mais = v.itens.length - it.length;
-    const dia = v.data===hoje ? 'Hoje' : cl93Dias(v.data, hoje)===1 ? 'Ontem' : v.data.slice(8,10)+'/'+v.data.slice(5,7);
-    const nome = v.cliente_id ? `<b class="lk">${esc(v.cliente||'Cliente')}</b>` : v.cliente ? `<b>${esc(v.cliente)}</b>` : `<b class="sem">Cliente não identificada</b>`;
-    return `<div class="cl93-c cl94-v ${v.cliente_id?'abre':''}" style="animation-delay:${Math.min(i,10)*40}ms" ${v.cliente_id?`onclick="pv66Ficha('${esc(v.cliente_id)}')" title="Abrir a ficha"`:''}>
-      <div class="l1">${nome}<span class="tg ${cl}">${tx}</span><span class="v">${brl2(v.total)}</span></div>
-      <div class="l2">${[dia+(v.hora?' às '+esc(v.hora):''), v.origem==='site'?(v.numero?'pedido #'+esc(v.numero):''):'Loja '+esc(loja(v.loja)), v.vendedora?'vendeu: <b>'+esc(v.vendedora)+'</b>':''].filter(Boolean).join(' · ')}</div>
-      <div class="its">${it.map(x=>`<span>${pv66Ico(x, 26)}${x.qtd!==1?'<i>'+esc(String(x.qtd).replace('.',','))+'×</i> ':''}${esc(x.nome)}</span>`).join('')}${mais>0?`<span style="padding-left:9px">+${mais}</span>`:''}</div></div>`; };
-  return `<div class="cl93-sec"><span style="font-size:19px">🛍️</span><h4>Últimas vendas</h4><small>de toda a equipe · toque na cliente para abrir a ficha</small></div>
-    <div class="cl94-vs">${ver.map(linha).join('')}</div>
-    ${!CL94.verVendas && l.length > 10 ? `<button class="btn p" style="width:100%;margin-top:8px" onclick="CL94.verVendas=true;cl93Pintar()"><i class="ti ti-chevron-down"></i> Ver todas do mês (${l.length})</button>` : ''}`;
+  const todas = cl94Vendas(); if(!todas.length) return '';
+  const lojas = S.boot?.lojas || {}, loja = k => lojas[k]?.nome || k || '', hoje = hojeISO();
+  const F = CL94.fVendas || 'todas';
+  const filtros = [['todas','✨','Todas'], ...Object.keys(lojas).map(k=>[k,'🏬','Loja '+loja(k)]), ['online','📲','WhatsApp e site']].filter(([k])=>k==='todas' || todas.some(v=>k==='online' ? v.origem!=='portal' : (v.origem==='portal' && v.loja===k)));
+  const l = todas.filter(v=>F==='todas' ? true : F==='online' ? v.origem!=='portal' : (v.origem==='portal' && v.loja===F));
+  const ver = CL94.verVendas ? l.slice(0, 80) : l.slice(0, 10);
+  const ini = n => String(n||'').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase();
+  const ON = {site:['s','🌐','Site'], kommo:['k','📲','WhatsApp/Insta']};
+  const cartao = (v, i) => {
+    const it = v.itens.slice(0, 5), mais = v.itens.length - it.length, pecas = v.itens.reduce((t,x)=>t+(Number(x.qtd)||1), 0), on = ON[v.origem];
+    const quem = v.cliente_id || v.cliente;
+    return `<div class="cl94-vc ${v.cliente_id?'abre':''} ${quem?'':'anon'}" style="animation-delay:${Math.min(i,10)*45}ms" ${v.cliente_id?`onclick="pv66Ficha('${esc(v.cliente_id)}')" title="Abrir a ficha da cliente"`:''}>
+      <div class="cab"><span class="av">${quem?esc(ini(v.cliente)):'?'}</span>
+        <div class="q"><b>${quem?esc(v.cliente):'Cliente não identificada'}</b>
+          <small>🕒 ${esc(v.hora||'')}${on?` · <span class="tg ${on[0]}">${on[1]} ${on[2]}</span>`:` · 🏬 ${esc(loja(v.loja))}`}${v.vendedora?` · vendeu <b>${esc(v.vendedora)}</b>`:''}</small></div>
+        <div class="tot"><b class="num">${brl2(v.total)}</b><small>${pecas} ${pecas===1?'peça':'peças'}</small></div></div>
+      <div class="fotos">${it.map(x=>`<span class="th" title="${esc(x.nome)}">${pv66Ico(x, 46)}${x.qtd!==1?`<i>${esc(String(x.qtd).replace('.',','))}×</i>`:''}</span>`).join('')}${mais>0?`<span class="th mais">+${mais}</span>`:''}</div>
+      <div class="nomes">${v.itens.map(x=>esc(x.nome)).join(' · ')}</div>
+      ${v.cliente_id?`<div class="ir">Ver a ficha e o que oferecer <i class="ti ti-chevron-right"></i></div>`:''}</div>`;
+  };
+  /* separa por dia, com o total do dia */
+  const dias = []; ver.forEach(v=>{ let d = dias[dias.length-1]; if(!d || d.data!==v.data){ d = {data:v.data, itens:[]}; dias.push(d); } d.itens.push(v); });
+  const nomeDia = d => d===hoje ? 'Hoje' : cl93Dias(d, hoje)===1 ? 'Ontem' : ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][new Date(d+'T12:00:00').getDay()]+', '+d.slice(8,10)+'/'+d.slice(5,7);
+  let k = 0;
+  const corpo = dias.map(d=>{ const doDia = l.filter(v=>v.data===d.data), soma = doDia.reduce((t,v)=>t+v.total, 0);
+    return `<div class="cl94-dia"><b>${nomeDia(d.data)}</b><span>${doDia.length} ${doDia.length===1?'venda':'vendas'} · <b class="num">${brl2(soma)}</b></span></div><div class="cl94-vg">${d.itens.map(v=>cartao(v, k++)).join('')}</div>`; }).join('');
+  return `<div class="cl93-sec"><span style="font-size:19px">🛍️</span><h4>Últimas vendas</h4><small>de toda a equipe</small></div>
+    ${filtros.length > 2 ? `<div class="cl94-vf">${filtros.map(([k2,e,n])=>`<button class="${F===k2?'on':''}" onclick="CL94.fVendas='${k2}';CL94.verVendas=false;cl93Pintar()">${e} ${esc(n)}</button>`).join('')}</div>` : ''}
+    ${l.length ? corpo : '<div class="cl93-vazio">Nenhuma venda aqui este mês.</div>'}
+    ${!CL94.verVendas && l.length > 10 ? `<button class="cl94-vmais" onclick="CL94.verVendas=true;cl93Pintar()"><i class="ti ti-chevron-down"></i> Ver todas do mês (${l.length})</button>` : ''}`;
 }
 const _extras = cl93ExtrasHtml;
 cl93ExtrasHtml = function cl93ExtrasHtml(){
