@@ -285,9 +285,58 @@ relLista_ = function () {
   return r;
 };
 
+/* ═════════ v94b: editar o cadastro da cliente pela ficha ═════════
+   Pedido da Madu (12/12): "precisa do cadastro do cliente, às vezes precisa mudar alguma informação, WhatsApp…"
+   A equipe muda nome, WhatsApp (digita o novo; o antigo continua mascarado), e-mail e observação, e preenche o
+   aniversário quando está vazio. Aniversário JÁ cadastrado só a administração muda (ele vale o cupom de 10%).
+   Toda mudança fica registrada na aba ClientesHistorico (campo, antes, depois, quem, quando). */
+ABAS.ClientesHistorico = ['id', 'cliente_id', 'cliente', 'campo', 'antes', 'depois', 'por', 'quando'];
+function cl93Cadastro_(req, por, admin) {
+  var x = req.cliente || {};
+  return fidTrava_(function () {
+    var todas = ler_('Clientes'), c = todas.filter(function (y) { return y.id === String(req.cliente_id || '') && y.ativo !== 'NÃO'; })[0];
+    if (!c) throw new Error('Cliente não encontrada');
+    var mud = [], troca = function (campo, novo) { if (String(c[campo] || '') === String(novo)) return; mud.push({ campo: campo, antes: String(c[campo] || ''), depois: String(novo) }); c[campo] = novo; };
+    if (x.nome != null && String(x.nome).trim()) { var nm = String(x.nome).trim().replace(/\s+/g, ' ').slice(0, 80); if (nm.length < 2) throw new Error('Nome muito curto'); troca('nome', nm); }
+    if (x.tel != null && String(x.tel).replace(/\D/g, '')) {
+      var t = fidTel_(x.tel); if (!/^\d{10,11}$/.test(t)) throw new Error('WhatsApp inválido: use DDD + número');
+      var dona = todas.filter(function (y) { return y.id !== c.id && y.ativo !== 'NÃO' && fidTel_(y.tel) === t; })[0];
+      if (dona) throw new Error('Esse WhatsApp já é da cliente ' + dona.nome);
+      troca('tel', t);
+    }
+    if (x.nascimento != null && String(x.nascimento).trim()) {
+      var n = fidNasc_(x.nascimento); if (!n) throw new Error('Data de aniversário inválida: use dia/mês/ano');
+      if (c.nascimento && c.nascimento !== n && !admin) throw new Error('O aniversário dela já está cadastrado. Para mudar, fale com a administração.');
+      troca('nascimento', n);
+    }
+    if (x.email != null) troca('email', String(x.email).trim().slice(0, 80));
+    if (x.obs != null) troca('obs', String(x.obs).replace(/\s+/g, ' ').trim().slice(0, 200));
+    if (!mud.length) return { ok: true, mudou: 0 };
+    gravar_('Clientes', c);
+    mud.forEach(function (m, i) { gravar_('ClientesHistorico', { id: 'H' + new Date().getTime() + i, cliente_id: c.id, cliente: c.nome, campo: m.campo, antes: m.antes, depois: m.depois, por: por, quando: agora_() }); });
+    log_(por, 'alterou cadastro da cliente', c.nome + ' · ' + mud.map(function (m) { return m.campo; }).join(', '));
+    return { ok: true, mudou: mud.length, campos: mud.map(function (m) { return m.campo; }) };
+  });
+}
+var _cl94bFicha = pvFicha_;
+pvFicha_ = function (id) {
+  var r = _cl94bFicha(id), f = r && r.ficha;
+  if (!f) return r;
+  try {
+    var c = ler_('Clientes').filter(function (x) { return x.id === f.id; })[0] || {};
+    f.cadastro = { nome: c.nome || '', email: c.email || '', obs: c.obs || '', tem_nasc: /^\d{4}-\d{2}-\d{2}$/.test(c.nascimento || ''), nasc: /^\d{4}-\d{2}-\d{2}$/.test(c.nascimento || '') ? c.nascimento.slice(8, 10) + '/' + c.nascimento.slice(5, 7) : '' };
+    var N = { nome: 'Nome', tel: 'WhatsApp', nascimento: 'Aniversário', email: 'E-mail', obs: 'Observação' };
+    f.alteracoes = ler_('ClientesHistorico').filter(function (h) { return h.cliente_id === f.id; }).slice(-4).reverse()
+      .map(function (h) { return { campo: N[h.campo] || h.campo, por: String(h.por || '').split(' ')[0], quando: String(h.quando || '').slice(0, 10) }; });
+    f.v94b = true;
+  } catch (e) {}
+  return r;
+};
+
 /* ═════════ ações ═════════ */
 function cl93Acao_(req, por, eid) {
   var op = req.op;
+  if (op === 'cadastro') return cl93Cadastro_(req, por, !eid);
   if (op === 'radar_zap') return cl93RadarZap_(req, por);
   if (op === 'radar_feito') return cl93RadarFeito_(req, por);
   if (op === 'nota') return cl93Nota_(req, por);

@@ -58,6 +58,19 @@ const st = document.createElement('style'); st.textContent = `
 @keyframes cl94Barra{from{transform:scaleX(0)}}
 .cl94-rk b{text-align:right}
 /* comanda */
+.pv66-fh .acts button.cl94-edb{background:rgba(255,255,255,.2);color:#fff;border:1.5px solid rgba(255,255,255,.6)}
+.cl94-alt{font-size:12px;color:var(--creme2,#777);margin:-2px 4px 10px;line-height:1.5}
+.cl94-ed{position:fixed;inset:0;z-index:10050;background:rgba(20,10,12,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;animation:pv66Fade .2s}
+.cl94-ed .cx{background:#fff;border-radius:22px;width:100%;max-width:440px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:cl93Sobe .25s both}
+.cl94-ed .tp{display:flex;align-items:center;margin-bottom:4px}.cl94-ed .tp b{font-size:18px;flex:1}
+.cl94-ed .tp button{border:0;background:#f1eded;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px}
+.cl94-ed .ex{font-size:12.5px;color:var(--creme2,#777);margin:0 0 10px;line-height:1.4}
+.cl94-ed label{display:block;font-size:13px;font-weight:700;margin-bottom:10px}.cl94-ed label small,.cl94-ed .trv small{font-weight:500;color:var(--creme2,#777);margin-left:4px}
+.cl94-ed input{display:block;width:100%;margin-top:4px;padding:12px;border-radius:12px;border:1.5px solid #e6dcdd;font:inherit;font-size:15px;font-weight:500;box-sizing:border-box}
+.cl94-ed input:focus{outline:0;border-color:#E3101F;box-shadow:0 0 0 4px rgba(227,16,31,.12)}
+.cl94-ed .trv{background:#fff7e3;border:1px dashed #ecd9a6;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}
+.cl94-ed .sv{width:100%;border:0;border-radius:14px;background:linear-gradient(120deg,#B30A17,#E3101F);color:#fff;font:inherit;font-weight:800;font-size:15.5px;padding:13px;cursor:pointer;margin-top:4px;transition:transform .12s}
+.cl94-ed .sv:active{transform:scale(.97)}.cl94-ed .sv[disabled]{opacity:.6}
 .cl94-cn{font-size:12px;line-height:1.4;color:#4a3a12;background:#fff;border:1px dashed #ecd9a6;border-radius:10px;padding:5px 8px;margin:2px 0 6px}
 `; document.head.appendChild(st);
 
@@ -326,6 +339,49 @@ if(typeof pv66FHtml==='function'){
       if(b >= 0) h = h.slice(0, b) + cl94NotasHtml(f) + h.slice(b);
       if(!CL94.juntos && !CL94.off && !CL94.pedindo) cl94Carregar().then(()=>{ if(PV66F.id && CL94.juntos && Object.keys(CL94.juntos).length) pv66FPintar(); });
     }catch(e){ console.warn('v94', e); }
+    return h;
+  };
+}
+
+/* ═════════ v94b: ✏️ editar o cadastro pela ficha ═════════ */
+window.cl94EdAbrir = function(){
+  const f = PV66F.d; if(!f || !f.v94b) return; const c = f.cadastro || {};
+  document.getElementById('cl94-ed')?.remove();
+  const d = document.createElement('div'); d.id = 'cl94-ed'; d.className = 'cl94-ed';
+  d.onclick = e=>{ if(e.target===d) d.remove(); };
+  d.innerHTML = `<div class="cx"><div class="tp"><b>✏️ Editar cadastro</b><button onclick="document.getElementById('cl94-ed').remove()">✕</button></div>
+    <p class="ex">Mude só o que precisa. O que ficar em branco <b>continua como está</b>. Fica registrado quem alterou.</p>
+    <label>👤 Nome<input id="ed-nome" maxlength="80" value="${esc(c.nome||f.nome||'')}"></label>
+    <label>📱 WhatsApp novo <small>atual: ${esc(f.tel_mask||'sem número')}</small><input id="ed-tel" inputmode="tel" maxlength="20" placeholder="Só se mudou: DDD + número"></label>
+    ${c.tem_nasc && !adm() ? `<div class="trv">🎂 Aniversário: <b>${esc(c.nasc)}</b> <small>já cadastrado · só a administração muda</small></div>`
+      : `<label>🎂 Aniversário ${c.tem_nasc?`<small>atual: ${esc(c.nasc)}</small>`:'<small>ainda não tem</small>'}<input id="ed-nasc" inputmode="numeric" maxlength="10" placeholder="dia/mês/ano" oninput="let v=this.value.replace(/\\D/g,'').slice(0,8);this.value=v.length>4?v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4):v.length>2?v.slice(0,2)+'/'+v.slice(2):v"></label>`}
+    <label>✉️ E-mail<input id="ed-email" type="email" maxlength="80" value="${esc(c.email||'')}"></label>
+    <label>📝 Observação do cadastro<input id="ed-obs" maxlength="200" value="${esc(c.obs||'')}"></label>
+    <button class="sv" id="ed-sv" onclick="cl94EdSalvar()">✔ Salvar cadastro</button></div>`;
+  document.body.appendChild(d);
+};
+window.cl94EdSalvar = async function(){
+  const f = PV66F.d, g = id => (document.getElementById(id) || {}).value, bt = document.getElementById('ed-sv'); if(!f) return;
+  const cliente = {nome:g('ed-nome'), tel:g('ed-tel') || '', email:g('ed-email'), obs:g('ed-obs')}; if(g('ed-nasc')) cliente.nascimento = g('ed-nasc');
+  bt.disabled = true; bt.textContent = 'Salvando…';
+  try{
+    const r = await cl94Api({op:'cadastro', cliente_id:f.id, cliente});
+    document.getElementById('cl94-ed')?.remove();
+    toast(r.mudou ? '✔ Cadastro atualizado' : 'Nada mudou no cadastro');
+    if(r.mudou){ delete CL93.fichas[f.id]; if(typeof REL!=='undefined') REL.em = 0; pv66Ficha(f.id); try{ if(typeof FID!=='undefined' && FID.cli && FID.cli.id===f.id) fidRecarregarCli(); }catch(e){} }
+  }catch(e){ toast(e.message, true); bt.disabled = false; bt.textContent = '✔ Salvar cadastro'; }
+};
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ const d = document.getElementById('cl94-ed'); if(d){ e.stopImmediatePropagation(); d.remove(); } } }, true);
+if(typeof pv66FHtml==='function'){
+  const _fichaEd = pv66FHtml;
+  pv66FHtml = function pv66FHtml(){
+    let h = _fichaEd.apply(this, arguments);
+    const f = PV66F.d; if(!f || f.erro || !f.v94b) return h;
+    try{
+      const a = h.indexOf('<div class="acts">'), b = a >= 0 ? h.indexOf('</div>', a) : -1;
+      if(b >= 0) h = h.slice(0, b) + `<button class="cl94-edb" onclick="cl94EdAbrir()"><i class="ti ti-pencil"></i> Editar cadastro</button>` + h.slice(b);
+      if((f.alteracoes||[]).length){ const k = h.indexOf('<div class="pv66-bx cl94-nt">'); const linha = `<div class="cl94-alt">✏️ Cadastro alterado: ${f.alteracoes.map(x=>`<span><b>${esc(x.campo)}</b> por ${esc(x.por)} em ${esc(x.quando.slice(8,10)+'/'+x.quando.slice(5,7))}</span>`).join(' · ')}</div>`; if(k >= 0) h = h.slice(0, k) + linha + h.slice(k); }
+    }catch(e){ console.warn('v94b', e); }
     return h;
   };
 }
