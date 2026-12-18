@@ -210,3 +210,5 @@ document.write('<script src="rapido.js?v=rap78c"><\/script>');
 /* v79: ponto pelo celular SEM QR Code — selfie + localização (GPS) dentro da loja; QR some do computador; Regras: liga/desliga, raio e gravar localização da loja (app79.js; servidor PONTOGPS.gs) */
 document.write('<script src="app79.js?v=79"><\/script>');
 document.write('<script src="app12.js?v=35"><\/script>');
+/* v96 (18/12/2026): Corrida da meta no Início da vendedora — fotos correndo até a bandeira, ao vivo a cada 60 s (app96.js; sem servidor novo) */
+document.write('<script src="app96.js?v=96"><\/script>');
