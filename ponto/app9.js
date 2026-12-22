@@ -212,3 +212,5 @@ document.write('<script src="app79.js?v=79"><\/script>');
 document.write('<script src="app12.js?v=35"><\/script>');
 /* v96 (18/12/2026): Corrida da meta no Início da vendedora — fotos correndo até a bandeira, ao vivo a cada 60 s (app96.js; sem servidor novo) */
 document.write('<script src="app96.js?v=96"><\/script>');
+/* v98 (22/12/2026): acesso de GERENTE — quem tem "Gerente" no cargo abre a Gerência com o próprio PIN: balanço, ponto, escala, caixa, cancelamentos, mural/agenda/checklist e números da equipe (app98.js; servidor GERENTE98.gs — sem ele nada muda) */
+document.write('<script src="app98.js?v=98"><\/script>');
