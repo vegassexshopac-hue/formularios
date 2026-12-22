@@ -113,7 +113,7 @@ document.write('<script src="app29.js?v=29"><\/script>');
 /* v30: ponto pelo celular — QR Code no computador da loja + selfie no celular (app30.js) */
 document.write('<script src="app30.js?v=30"><\/script>');
 /* v31: campanha do mês — raspadinha do dia, bingo de vendas, hora de ouro, ranking da semana e mural dos sonhos (campanha.js) */
-document.write('<script src="campanha.js?v=55"><\/script>');
+document.write('<script src="campanha.js?v=97"><\/script>');
 /* v57: Missão conta só a quantidade de stories (1º do dia +10, cada produto a mais +3, sem print dos números). v54: Missão do Dia — stories das Ofertas do Dia do site valendo pontos, print conferido por IA, pontos viram raspadinha (missao.js; servidor MISSAO.gs) */
 document.write('<script src="missao.js?v=57"><\/script>');
 /* v55: Campanha do mês com tela inicial — o que fazer agora + um cartão explicando cada jogo; dentro de cada jogo, "Como funciona" em 3 passos (camphub.js) */
@@ -206,7 +206,7 @@ document.write('<script src="app84.js?v=86"><\/script>');
 /* v87: o site puxa do portal — Nuvemshop recebe do portal preço e promoção, nome, categoria, descrição, código, fotos da equipe, tirado do catálogo (esconde) e produto novo (cria publicado); conferir antes de ligar (app87.js; servidor CATALOGO87.gs) */
 document.write('<script src="app87.js?v=87"><\/script>');
 /* velocidade (etapa 1): a Arena da vendedora atualiza pela ação leve "arena" do servidor (LEVE.gs), sem baixar o pacote inteiro a cada 30 s (rapido.js) */
-document.write('<script src="rapido.js?v=rap78c"><\/script>');
+document.write('<script src="rapido.js?v=rap97"><\/script>');
 /* v79: ponto pelo celular SEM QR Code — selfie + localização (GPS) dentro da loja; QR some do computador; Regras: liga/desliga, raio e gravar localização da loja (app79.js; servidor PONTOGPS.gs) */
 document.write('<script src="app79.js?v=79"><\/script>');
 document.write('<script src="app12.js?v=35"><\/script>');

@@ -182,11 +182,56 @@ function cpRaspadinha(c){
   const hist = meus.length ? `<h3 class="secao" style="margin-top:6px">Seus prêmios</h3><div class="cp-lista">${meus.map((p,i)=>`<div class="cp-it" style="animation-delay:${Math.min(i,10)*35}ms"><span class="av">${p.nada?'😅':'🎁'}</span><div class="t"><b>${esc(p.premio)}</b><small>${cpRaspNome(p.ref).toLowerCase()}</small></div>${p.nada?'':p.status==='entregue'?'<span class="cp-ok">entregue</span>':'<span class="cp-pend">a receber</span>'}</div>`).join('')}</div>` : '';
   return tickets + hist;
 }
+/* v97 (22/12/2026): raspar de primeira. Antes, dois toques abriam o cartão duas vezes (o segundo cobria tudo de novo), o dedo rápido
+   deixava só pingos, a tinta ficava fora do lugar do dedo e qualquer oscilação da internet dava erro. Vale também para a guirlanda (guirlanda.js). */
+async function cpRaspApi(op, dados){      // o servidor devolve sempre o mesmo prêmio, então tentar de novo é seguro
+  for(let i=0;;i++){
+    try{ return await cpApi(op, dados); }
+    catch(e){
+      const passageiro = erroRede(e) || e.name==='SyntaxError' || /lock|bloqueio|timeout|time.?out|tempo limite|tempor/i.test(e.message||'');
+      if(!passageiro) throw e;
+      if(i>=2) throw new Error('A internet falhou. Tente de novo: a sua raspadinha está guardada.');
+      await new Promise(ok=>setTimeout(ok, 800*(i+1)));
+    }
+  }
+}
+async function cpBuscarRaspa(titulo, op, dados){      // um pedido por vez; devolve null se já tem um andando ou se deu erro
+  if(CP._raspa) return null;
+  CP._raspa = true;
+  cpModal(titulo, `<p class="suave" style="text-align:center"><i class="ti ti-loader-2"></i> Preparando a sua raspadinha…</p>`);
+  try{ const r = await cpRaspApi(op, dados); cpAtualizar(r.campanha); return r.premio; }
+  catch(e){ fecharModal(); toast(e.message, true); return null; }
+  finally{ CP._raspa = false; }
+}
+/* cobre o canvas com a tinta (pintar) e chama aoRevelar quando a pessoa raspou o bastante */
+function cpRaspar(cv, pintar, aoRevelar){
+  const L = cv.offsetWidth, A = cv.offsetHeight, dpr = Math.min(2, devicePixelRatio||1), RAIO = 26;      // offset*: não muda com a animação de abrir a janela
+  cv.width = Math.round(L*dpr); cv.height = Math.round(A*dpr);
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); pintar(g, L, A);
+  g.globalCompositeOperation = 'destination-out'; g.lineWidth = RAIO*2; g.lineCap = g.lineJoin = 'round';
+  // a conta do que já foi raspado é feita numa grade, sem ler a imagem (ler trava os celulares mais simples)
+  const COL = 16, LIN = 12, feitas = new Set();
+  let ult = null, revelou = false;
+  const pt = e => { const r = cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*L/r.width, y:(e.clientY-r.top)*A/r.height}; };
+  const marca = (x, y) => { for(let i=0;i<COL;i++) for(let j=0;j<LIN;j++) if(Math.hypot((i+.5)*L/COL-x, (j+.5)*A/LIN-y) <= RAIO) feitas.add(i*LIN+j); };
+  const revelar = () => { if(revelou) return; revelou = true; cv.style.transition = 'opacity .5s'; cv.style.opacity = 0; cv.style.pointerEvents = 'none'; aoRevelar(); };
+  const risca = p => {
+    const de = ult || p, n = Math.max(1, Math.ceil(Math.hypot(p.x-de.x, p.y-de.y)/10)); ult = p;
+    g.beginPath(); g.moveTo(de.x, de.y); g.lineTo(p.x+.01, p.y); g.stroke();
+    for(let k=1;k<=n;k++) marca(de.x+(p.x-de.x)*k/n, de.y+(p.y-de.y)*k/n);
+    if(feitas.size/(COL*LIN) >= .4) revelar();
+  };
+  let dedo = null;
+  cv.addEventListener('pointerdown', e=>{ if(dedo!==null && e.isPrimary===false) return; dedo = e.pointerId; ult = null; try{ cv.setPointerCapture(e.pointerId); }catch(x){} risca(pt(e)); });
+  cv.addEventListener('pointermove', e=>{ if(e.pointerId!==dedo) return; const l = e.getCoalescedEvents?.() || []; (l.length ? l : [e]).forEach(v=>risca(pt(v))); });
+  const solta = e => { if(e.pointerId===dedo){ dedo = null; ult = null; } };
+  cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
+  ['touchstart','touchmove'].forEach(t=>cv.addEventListener(t, e=>{ if(e.cancelable) e.preventDefault(); }, {passive:false}));      // a tela não rola nem seleciona enquanto raspa
+  cv.addEventListener('dblclick', revelar);
+}
 async function cpAbrirRaspa(data){
-  cpModal('🎟️ '+cpRaspNome(data), `<p class="suave" style="text-align:center"><i class="ti ti-loader-2"></i> Preparando a sua raspadinha…</p>`);
-  let r; try{ r = await cpApi('raspar', {data}); }catch(e){ fecharModal(); return toast(e.message, true); }
-  cpAtualizar(r.campanha);
-  const p = r.premio, em = (p.premio.match(/^\p{Extended_Pictographic}️?/u)||['🎁'])[0], nome = p.premio.replace(/^\p{Extended_Pictographic}️?\s*/u, '');
+  const p = await cpBuscarRaspa('🎟️ '+cpRaspNome(data), 'raspar', {data}); if(!p) return;
+  const em = (p.premio.match(/^\p{Extended_Pictographic}️?/u)||['🎁'])[0], nome = p.premio.replace(/^\p{Extended_Pictographic}️?\s*/u, '');
   cpModal('🎟️ '+cpRaspNome(data), `<p style="text-align:center;margin:0 0 8px" class="suave">Raspe com o dedo 👇</p>
     <div class="cp-raspa" id="cp-raspa"><div class="premio"><span class="em">${em}</span><b>${esc(nome)}</b><small class="suave">${p.nada?'Amanhã tem mais!':'A administração entrega para você 💋'}</small></div><canvas id="cp-canvas"></canvas></div>
     <p id="cp-raspa-fim" style="text-align:center;min-height:22px;font-weight:800;margin:0"></p>
@@ -195,31 +240,17 @@ async function cpAbrirRaspa(data){
 }
 function cpPrepararRaspa(p){
   const cv = $('#cp-canvas'); if(!cv) return;
-  const box = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio||1);
-  cv.width = Math.round(box.width*dpr); cv.height = Math.round(box.height*dpr);
-  const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const gr = g.createLinearGradient(0, 0, box.width, box.height); gr.addColorStop(0,'#C9A227'); gr.addColorStop(.45,'#F5D77A'); gr.addColorStop(.55,'#E6C14E'); gr.addColorStop(1,'#B8891A');
-  g.fillStyle = gr; g.fillRect(0, 0, box.width, box.height);
-  g.fillStyle = 'rgba(255,255,255,.18)'; for(let i=0;i<60;i++){ g.beginPath(); g.arc(Math.random()*box.width, Math.random()*box.height, Math.random()*2.5+.5, 0, 7); g.fill(); }
-  g.fillStyle = '#5a3d00'; g.textAlign = 'center'; g.font = '900 22px system-ui, sans-serif'; g.fillText('RASPE AQUI ✨', box.width/2, box.height/2 - 4);
-  g.font = '700 13px system-ui, sans-serif'; g.fillText('Las Vegas · Campanha do mês', box.width/2, box.height/2 + 20);
-  g.globalCompositeOperation = 'destination-out';
-  let raspando = false, ult = null, revelou = false, n = 0;
-  const pt = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
-  const risca = (a, b) => { g.lineWidth = 42; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.beginPath(); g.arc(b.x, b.y, 21, 0, 7); g.fill(); };
-  const conferir = () => {
-    if(revelou) return; const d = g.getImageData(0, 0, cv.width, cv.height).data; let lim = 0, tot = 0;
-    for(let i=3;i<d.length;i+=4*37){ tot++; if(d[i] < 40) lim++; }
-    if(lim/tot > .5) revelar();
-  };
-  const revelar = () => { revelou = true; cv.classList.add('some'); const f = $('#cp-raspa-fim');
+  cpRaspar(cv, (g, L, A) => {
+    const gr = g.createLinearGradient(0, 0, L, A); gr.addColorStop(0,'#C9A227'); gr.addColorStop(.45,'#F5D77A'); gr.addColorStop(.55,'#E6C14E'); gr.addColorStop(1,'#B8891A');
+    g.fillStyle = gr; g.fillRect(0, 0, L, A);
+    g.fillStyle = 'rgba(255,255,255,.18)'; for(let i=0;i<60;i++){ g.beginPath(); g.arc(Math.random()*L, Math.random()*A, Math.random()*2.5+.5, 0, 7); g.fill(); }
+    g.fillStyle = '#5a3d00'; g.textAlign = 'center'; g.font = '900 22px system-ui, sans-serif'; g.fillText('RASPE AQUI ✨', L/2, A/2 - 4);
+    g.font = '700 13px system-ui, sans-serif'; g.fillText('Las Vegas · Campanha do mês', L/2, A/2 + 20);
+  }, () => {
+    const f = $('#cp-raspa-fim');
     if(f) f.textContent = p.nada ? 'Não foi dessa vez… amanhã tem mais! 💪' : 'Parabéns! 🎉 Você ganhou: '+p.premio;
-    if(!p.nada){ cpConfete(80); navigator.vibrate?.([60,40,120]); } };
-  cv.addEventListener('pointerdown', e=>{ raspando = true; ult = pt(e); cv.setPointerCapture?.(e.pointerId); risca(ult, ult); });
-  cv.addEventListener('pointermove', e=>{ if(!raspando) return; const a = pt(e); risca(ult, a); ult = a; if(++n % 6 === 0) conferir(); });
-  const solta = () => { if(raspando){ raspando = false; conferir(); } };
-  cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta); cv.addEventListener('pointerleave', solta);
-  cv.addEventListener('dblclick', revelar);
+    if(!p.nada){ cpConfete(80); navigator.vibrate?.([60,40,120]); }
+  });
 }
 
 /* ───────── bingo ───────── */

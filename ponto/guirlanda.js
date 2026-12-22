@@ -13,7 +13,7 @@
 .gu-dias div{border-radius:12px;padding:7px 2px;text-align:center;font-size:12px;font-weight:700;background:#F7F4F5;color:#7a6e71}
 .gu-dias div i{display:block;font-style:normal;font-size:17px;line-height:1.2}
 .gu-dias .ok{background:#E6F4EC;color:#145A3A}.gu-dias .perdeu{background:#FDE8EA;color:#B0121F}.gu-dias .hoje{background:#FFF3D6;color:#7a5200;outline:2px solid #F5B524}
-.gu-rasp{position:relative;border-radius:18px;overflow:hidden;border:2px dashed #F5B524;background:radial-gradient(circle at 50% 40%,#fff,#FFF3D6);aspect-ratio:4/3}
+.gu-rasp{position:relative;border-radius:18px;overflow:hidden;border:2px dashed #F5B524;background:radial-gradient(circle at 50% 40%,#fff,#FFF3D6);aspect-ratio:4/3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .gu-rasp .pr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px}
 .gu-rasp .pr .em{font-size:58px;line-height:1}.gu-rasp .pr b{font-size:21px}
 .gu-rasp canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -54,28 +54,17 @@ function guTela(c){
       ${rasp}</div>
     ${prem ? `<div class="av-card"><h3>🎟️ As suas raspadinhas</h3><div class="cp-lista">${prem}</div></div>` : ''}`;
 }
-async function guRaspar(semana){
-  let r; try{ r = await cpApi('guirlanda', {semana}); }catch(e){ return toast(e.message, true); }
-  cpAtualizar(r.campanha);
-  const p = r.premio, em = (p.premio.match(/^\p{Extended_Pictographic}️?/u)||['🎁'])[0], nome = p.premio.replace(/^\p{Extended_Pictographic}️?\s*/u, '');
+async function guRaspar(semana){      // v97: o raspar em si fica no campanha.js (cpBuscarRaspa e cpRaspar)
+  const p = await cpBuscarRaspa('🎟️ Raspadinha do pós-venda', 'guirlanda', {semana}); if(!p) return;
+  const em = (p.premio.match(/^\p{Extended_Pictographic}️?/u)||['🎁'])[0], nome = p.premio.replace(/^\p{Extended_Pictographic}️?\s*/u, '');
   cpModal('🎟️ Raspadinha do pós-venda', `<p class="av-dica">Raspe com o dedo 👆</p><div class="gu-rasp"><div class="pr"><span class="em">${esc(em)}</span><b>${esc(nome)}</b><small class="suave">A administração entrega para você 💋</small></div><canvas id="gu-cv"></canvas></div>
     <button class="btn pri" style="width:100%;margin-top:10px" onclick="cpFechar()">Fechar</button>`);
   const cv = $('#gu-cv'); if(!cv) return;
-  requestAnimationFrame(()=>{
-    const b = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; cv.width = b.width*dpr; cv.height = b.height*dpr;
-    const x = cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0);
-    const gr = x.createLinearGradient(0,0,b.width,b.height); gr.addColorStop(0,'#b8860b'); gr.addColorStop(.5,'#ffd34d'); gr.addColorStop(1,'#a8740a');
-    x.fillStyle = gr; x.fillRect(0,0,b.width,b.height); x.fillStyle = '#5a3d00'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = '900 26px Poppins, sans-serif'; x.fillText('RASPE AQUI', b.width/2, b.height/2-10); x.font = '700 13px Inter, sans-serif'; x.fillText('★ LAS VEGAS ★', b.width/2, b.height/2+20);
-    x.globalCompositeOperation = 'destination-out';
-    let down = false, n = 0, foi = false;
-    const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
-    const ver = () => { if(foi) return; const d = x.getImageData(0,0,cv.width,cv.height).data; let l = 0, t = 0; for(let i=3;i<d.length;i+=160){ t++; if(d[i]===0) l++; } if(l/t > .5){ foi = true; cv.style.transition = 'opacity .4s'; cv.style.opacity = 0; cpConfete(90); navigator.vibrate?.([60,40,120]); } };
-    const cava = e => { const [px,py] = pos(e); x.beginPath(); x.arc(px,py,22,0,Math.PI*2); x.fill(); if(++n % 8 === 0) ver(); };
-    cv.onpointerdown = e => { down = true; cv.setPointerCapture?.(e.pointerId); cava(e); };
-    cv.onpointermove = e => { if(down) cava(e); };
-    cv.onpointerup = cv.onpointercancel = () => { down = false; ver(); };
-  });
+  cpRaspar(cv, (x, L, A) => {
+    const gr = x.createLinearGradient(0,0,L,A); gr.addColorStop(0,'#b8860b'); gr.addColorStop(.5,'#ffd34d'); gr.addColorStop(1,'#a8740a');
+    x.fillStyle = gr; x.fillRect(0,0,L,A); x.fillStyle = '#5a3d00'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '900 26px Poppins, sans-serif'; x.fillText('RASPE AQUI', L/2, A/2-10); x.font = '700 13px Inter, sans-serif'; x.fillText('★ LAS VEGAS ★', L/2, A/2+20);
+  }, () => { cpConfete(90); navigator.vibrate?.([60,40,120]); });
 }
 
 /* ───────── encaixes (por fora do arvore.js) ───────── */
