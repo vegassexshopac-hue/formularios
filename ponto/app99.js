@@ -11,13 +11,14 @@
    • "Vai junto": o que não tem cadastro (sacolas, copos). Não mexe no estoque.
    Quem movimenta o estoque é o ESTOQUE.gs de sempre (transferir / receberTransf). O TRANSFER99.gs só guarda os campos novos
    (defeito, caixa, vai junto, quem levou, observação de quem recebeu); sem ele a tela funciona e esses campos não aparecem.
-   Desligou "Estoque e produtos" em O que a equipe vê → este botão some junto.
+   Chave própria em Ajustes › O que a equipe vê ("Transferência de produtos"), separada de "Estoque e produtos". Começa ligada;
+   desligada, some do menu, do Mais, do Início, do aviso de chegada e da aba dentro de Estoque. A administração continua vendo.
    Para desfazer: tirar a linha do app99 no app9.js. */
 var TD99 = {itens:[], q:''};      // peças com defeito: {produto_id, qtd, motivo, ja}
 const T99 = {aba:'', extras:[], din:null, abreDef:false, levou:'', de:'', q:'', col:null, rec:null, enviando:false, lendo:false};
 const T99_VAI_JUNTO = ['Sacolas grandes','Sacolas pequenas','Copos descartáveis'];
 const t99Srv = () => !!estD().transf99;
-const t99On = () => typeof mod45On!=='function' || mod45On('estoque');
+const t99On = () => typeof mod45On!=='function' || mod45On('transf');
 const t99Lista = () => estD().transferencias || [];
 const t99LojaDe = local => (estLocais().find(l=>l.id===local)||{}).loja || local;
 const t99Nome = local => { const lj = t99LojaDe(local); return (S.boot.lojas[lj]||{}).nome || estLojaNome(local); };
@@ -384,7 +385,15 @@ portalInicio = function portalInicio(){
   return a<0 ? h : h.slice(0,a+21) + `<button onclick="t99Ir()"><i class="ti ti-arrows-exchange"></i>Transferência de produtos</button>` + h.slice(a+21);
 };
 const _portalEstoqueV99 = portalEstoque;
-portalEstoque = function portalEstoque(){ return _portalEstoqueV99.apply(this, arguments).replace(/(ti-arrows-exchange"><\/i>)Transferir/, '$1Transferência'); };
+portalEstoque = function portalEstoque(){
+  if(!t99On()){
+    if(S.estAba==='transferir') S.estAba = '';
+    return _portalEstoqueV99.apply(this, arguments).replace(/<button class="[^"]*" onclick="S\.estAba='transferir';render\(\)">[\s\S]*?<\/button>/, '');
+  }
+  return _portalEstoqueV99.apply(this, arguments).replace(/(ti-arrows-exchange"><\/i>)Transferir/, '$1Transferência');
+};
+const _estContadoresV99 = estContadores;
+estContadores = function estContadores(){ const k = _estContadoresV99.apply(this, arguments); if(!estAdmin() && !t99On()) k.chegando = 0; return k; };
 const _admEstoqueV99 = admEstoque;
 admEstoque = function admEstoque(){ return _admEstoqueV99.apply(this, arguments).replace(/(ti-arrows-exchange"><\/i>)Transferências/, '$1Transferência de produtos'); };
 const _admCentralV99 = admCentral34;
@@ -398,6 +407,11 @@ itensBusca = function itensBusca(){
   if((S.adm && S.tela==='admin') ? !(typeof ger98On==='function' && ger98On()) : (S.sess && t99On())) r.unshift({t:'Transferência de produtos', s:'Enviar, receber e ver o histórico entre Bosque e Centro', i:'ti-arrows-exchange', go:()=>t99Ir()});
   return r;
 };
+if(typeof MOD45_LISTA!=='undefined' && !MOD45_LISTA.some(x=>x.k==='transf')){
+  MOD45_LISTA.splice(MOD45_LISTA.findIndex(x=>x.k==='estoque')+1, 0, {g:'Vendas', k:'transf', n:'Transferência de produtos', s:'Enviar e receber entre Bosque e Centro', ic:'ti-arrows-exchange'});
+  MOD45_ADAPTACAO.push('transf');                          // o botão "Fase de adaptação" também deixa ligada
+}
+if(typeof aj46Visivel==='function'){ const _v = aj46Visivel; aj46Visivel = function aj46Visivel(g){ return g.id==='transferencia' && !t99On() ? false : _v.apply(this, arguments); }; }
 if(typeof AJ46_GUIA!=='undefined') AJ46_GUIA.push({id:'transferencia', t:'Transferir produtos entre as lojas', p:'transferir transferencia mandar levar enviar mercadoria produto bosque centro outra loja receber conferir chegou transito',
   s:['No menu, toque em "Transferência de produtos".','Em Enviar, escolha de onde sai e para onde vai, bipe ou procure os produtos e toque em Enviar. As peças saem do estoque da sua loja na hora.','Quando a mercadoria chegar, quem está na outra loja abre Receber, marca o que chegou e confirma. As peças entram no estoque de lá.','Faltou alguma peça? Diminua o número antes de confirmar: a diferença fica registrada.','Peça com defeito vai em "Peças com defeito", para não entrar na venda da outra loja. Fechamentos e dinheiro vão em "Fechamentos de caixa e dinheiro", e quem recebe conta o valor.','Em Histórico aparece quem enviou, quem levou e quem recebeu.'], ir:'fn:t99Ir()', v:''});
 

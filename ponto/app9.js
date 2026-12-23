@@ -215,4 +215,4 @@ document.write('<script src="app96.js?v=96"><\/script>');
 /* v98 (22/12/2026): acesso de GERENTE — quem tem "Gerente" no cargo abre a Gerência com o próprio PIN: balanço, ponto, escala, caixa, cancelamentos, mural/agenda/checklist e números da equipe (app98.js; servidor GERENTE98.gs — sem ele nada muda) */
 document.write('<script src="app98.js?v=98"><\/script>');
 /* v99 (23/12/2026): TRANSFERÊNCIA DE PRODUTOS — botão próprio no menu e no Início; Enviar, Receber (conferência peça por peça) e Histórico; colar lista, itens sem cadastro, quem levou e quem recebeu (app99.js; servidor TRANSFER99.gs — sem ele só não aparecem "Vai junto", "Quem vai levar?" e a observação de quem recebe) */
-document.write('<script src="app99.js?v=99b"><\/script>');
+document.write('<script src="app99.js?v=99c"><\/script>');
